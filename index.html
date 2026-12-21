@@ -1,0 +1,2983 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mats Heta Sås - Jultävling</title>
+
+  <!-- Google Fonts (icke-blockerande stilrena typsnitt med stöd för Å, Ä, Ö) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS för responsiv layout -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* =====================================================================
+       GRUNDVARIABLER & VARM JUL-/KÖKSDESIGN (UTAN backdrop-filter för att
+       garantera noll svart skärm på Android, iOS & Google Sites iframes)
+       ===================================================================== */
+    :root {
+      --cream: #fff8eb;
+      --gold: #fbbf24;
+      --amber: #f59e0b;
+      --chili: #dc2626;
+      --wood-dark: #220e06;
+      --wood-mid: #4a2310;
+      --xmas-green: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100%;
+      overflow: hidden;
+      background-color: #3d1c0c;
+      background: radial-gradient(circle at 50% 30%, #7a3e1d 0%, #3d1c0c 56%, #1b0a04 100%);
+      font-family: 'Fredoka', 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--cream);
+    }
+
+    .font-display {
+      font-family: 'Fredoka', 'Inter', system-ui, sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .font-rounded {
+      font-family: 'Inter', 'Fredoka', system-ui, sans-serif;
+    }
+
+    .font-hand {
+      font-family: 'Caveat Brush', 'Fredoka', Georgia, cursive;
+    }
+
+    /* Spelcanvas som fyller hela ytan responsivt */
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      z-index: 1;
+      background-color: #3d1c0c;
+    }
+
+    /* HUD ligger över canvas utan att blockera svep */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      background: linear-gradient(180deg, rgba(46, 20, 8, 0.9) 0%, rgba(24, 10, 4, 0.92) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 236, 200, 0.16);
+    }
+
+    /* Overlays (startmeny, paus, slutskärm, topplista) */
+    .overlay-backdrop {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 8px 10px;
+      background: radial-gradient(circle at 50% 38%, rgba(58, 25, 10, 0.22) 0%, rgba(18, 7, 3, 0.62) 100%);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .wood-panel {
+      position: relative;
+      width: 100%;
+      max-width: 26.5rem;
+      padding: 14px 15px 15px;
+      margin: auto;
+      background:
+        repeating-linear-gradient(
+          180deg,
+          rgba(255, 210, 160, 0.02) 0px,
+          rgba(255, 210, 160, 0.02) 2px,
+          transparent 2px,
+          transparent 9px
+        ),
+        linear-gradient(168deg, #5e3018 0%, #38190b 52%, #220e06 100%);
+      border: 2px solid rgba(251, 191, 36, 0.56);
+      box-shadow:
+        0 26px 65px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(120, 45, 15, 0.65),
+        inset 0 1px 0 rgba(255, 240, 212, 0.28),
+        inset 0 -10px 24px rgba(0, 0, 0, 0.38);
+      border-radius: 26px;
+      max-height: 96dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      color: var(--cream);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(251, 191, 36, 0.45) rgba(0, 0, 0, 0.2);
+    }
+
+    /* Diskret julbård i rött, guld & grönt längs toppen på paneler */
+    .wood-panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 22px;
+      right: 22px;
+      height: 3px;
+      border-radius: 0 0 99px 99px;
+      background: linear-gradient(90deg, #991b1b 0%, #fbbf24 30%, #15803d 50%, #fbbf24 70%, #991b1b 100%);
+      opacity: 0.92;
+      pointer-events: none;
+    }
+
+    /* Diskreta ljuspunkter överst i panelen för varm julkänsla */
+    .fairy-lights {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 10px;
+      margin: -2px auto 6px;
+      max-width: 220px;
+      position: relative;
+    }
+    .fairy-lights::before {
+      content: '';
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 50%;
+      height: 1px;
+      background: rgba(251, 191, 36, 0.28);
+    }
+    .fairy-bulb {
+      position: relative;
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      animation: bulbGlow 2.4s ease-in-out infinite alternate;
+    }
+    .fairy-bulb.warm { background: #fde68a; box-shadow: 0 0 8px 2px rgba(251, 191, 36, 0.72); }
+    .fairy-bulb.red  { background: #fca5a5; box-shadow: 0 0 8px 2px rgba(239, 68, 68, 0.7); animation-delay: 0.6s; }
+    .fairy-bulb.grn  { background: #86efac; box-shadow: 0 0 8px 2px rgba(34, 197, 94, 0.65); animation-delay: 1.2s; }
+    @keyframes bulbGlow {
+      from { opacity: 0.6; transform: scale(0.92); }
+      to   { opacity: 1; transform: scale(1.18); }
+    }
+
+    /* Fast grundstorlek och varm gloria bakom etikett-emblemet */
+    .menu-label-emblem {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 6px;
+    }
+    .menu-label-emblem::before {
+      content: '';
+      position: absolute;
+      inset: -10px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.44) 0%, rgba(234, 88, 12, 0.22) 48%, rgba(234, 88, 12, 0) 72%);
+      animation: lidAura 3.2s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    @keyframes lidAura {
+      from { transform: scale(0.94); opacity: 0.75; }
+      to   { transform: scale(1.06); opacity: 1; }
+    }
+    @media (min-width: 640px) {
+      .menu-label-emblem {
+        width: 124px;
+        height: 124px;
+      }
+    }
+
+    /* Stilfull jultävlings-banderoll */
+    .xmas-ribbon {
+      background: linear-gradient(90deg, rgba(127, 29, 29, 0.94), rgba(20, 83, 45, 0.96), rgba(127, 29, 29, 0.94));
+      border: 1.5px solid rgba(251, 191, 36, 0.62);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    /* Taktila spelknappar med 3D-skugga, highlight och mjuk glans */
+    .btn-fire {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #fdba74 0%, #f97316 14%, #ea580c 48%, #b91c1c 100%);
+      border: 2px solid #fde68a;
+      box-shadow:
+        0 6px 0 #7c2d12,
+        0 14px 30px rgba(234, 88, 12, 0.48),
+        inset 0 2px 0 rgba(255, 255, 255, 0.42);
+      text-shadow: 0 2px 4px rgba(90, 20, 0, 0.6);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+    .btn-fire::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -60%;
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
+      transform: skewX(-18deg);
+      animation: btnShine 4.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes btnShine {
+      0%, 72% { left: -60%; }
+      100%    { left: 135%; }
+    }
+    .btn-fire:hover { filter: brightness(1.06); }
+    .btn-fire:active {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 #7c2d12,
+        0 4px 14px rgba(234, 88, 12, 0.35),
+        inset 0 2px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-xmas {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 18%, #15803d 58%, #14532d 100%);
+      border: 2px solid rgba(253, 224, 71, 0.78);
+      box-shadow: 0 4px 0 #052e16, 0 8px 18px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      text-shadow: 0 1px 2px rgba(5, 46, 22, 0.75);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+    .btn-xmas:hover { filter: brightness(1.07); }
+    .btn-xmas:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #052e16, 0 3px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-wood {
+      background: linear-gradient(180deg, rgba(132, 70, 34, 0.94) 0%, rgba(68, 32, 14, 0.98) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.48);
+      box-shadow: 0 3px 0 rgba(24, 10, 4, 0.92), 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 232, 200, 0.16);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn-wood:hover { filter: brightness(1.1); }
+    .btn-wood:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(24, 10, 4, 0.92);
+    }
+
+    .mode-card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(36, 15, 7, 0.76) 0%, rgba(20, 8, 4, 0.85) 100%);
+      border: 2px solid rgba(251, 191, 36, 0.25);
+      box-shadow: inset 0 1px 0 rgba(255, 230, 195, 0.08);
+      transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .mode-card:hover {
+      border-color: rgba(251, 191, 36, 0.58);
+      background: linear-gradient(180deg, rgba(64, 27, 12, 0.82) 0%, rgba(36, 15, 7, 0.9) 100%);
+    }
+    .mode-card.active {
+      background: linear-gradient(180deg, rgba(194, 65, 12, 0.62) 0%, rgba(92, 26, 10, 0.88) 100%);
+      border-color: #fde047;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.3), 0 10px 22px rgba(234, 88, 12, 0.32), inset 0 1px 0 rgba(255, 245, 200, 0.28);
+      transform: translateY(-2px);
+    }
+
+    /* Slutskärmens stat-rutor & ingrediensbrickor */
+    .stat-panel {
+      background: linear-gradient(180deg, rgba(20, 8, 3, 0.62) 0%, rgba(12, 4, 2, 0.74) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.38);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.42);
+    }
+    .stat-hero-jars {
+      background: linear-gradient(180deg, rgba(180, 83, 9, 0.36) 0%, rgba(127, 29, 29, 0.42) 100%);
+      border: 1.5px solid rgba(253, 224, 71, 0.55);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 245, 190, 0.22);
+    }
+    .recipe-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 4px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(251, 191, 36, 0.24);
+      background: rgba(18, 7, 3, 0.55);
+      transition: transform 0.12s ease;
+    }
+    .recipe-chip.has-items {
+      background: linear-gradient(180deg, rgba(120, 53, 15, 0.62) 0%, rgba(69, 26, 3, 0.78) 100%);
+      border-color: rgba(251, 191, 36, 0.56);
+      box-shadow: inset 0 1px 0 rgba(255, 235, 185, 0.18);
+    }
+
+    /* Pallplatser i topplistan */
+    .podium-gold {
+      background: linear-gradient(90deg, rgba(217, 119, 6, 0.34) 0%, rgba(120, 53, 15, 0.42) 100%);
+      border-color: rgba(253, 224, 71, 0.78);
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.22), inset 0 1px 0 rgba(255, 245, 180, 0.25);
+    }
+    .podium-silver {
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.24) 0%, rgba(51, 65, 85, 0.34) 100%);
+      border-color: rgba(226, 232, 240, 0.5);
+    }
+    .podium-bronze {
+      background: linear-gradient(90deg, rgba(180, 83, 9, 0.24) 0%, rgba(67, 20, 7, 0.36) 100%);
+      border-color: rgba(251, 146, 60, 0.48);
+    }
+
+    /* Sats-mätare längst ner i HUD */
+    .batch-progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.48);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .batch-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #16a34a 0%, #facc15 65%, #f97316 100%);
+      transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Banner-pop animationer */
+    @keyframes bannerPop {
+      0%   { opacity: 0; transform: translate(-50%, -44%) scale(0.7); }
+      20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+      80%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -58%) scale(0.95); }
+    }
+    .banner-pop {
+      animation: bannerPop 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Toast notis */
+    #toast {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Smal scrollbar i modaler och topplista */
+    .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .thin-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.22); border-radius: 99px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(251, 191, 36, 0.48); border-radius: 99px; }
+
+    /* Förbättrad tajt responsivitet på små mobiler */
+    @media (max-height: 660px) {
+      .wood-panel { padding: 10px 12px 12px; }
+      .menu-label-emblem { width: 92px; height: 92px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Huvudcanvas för skärbräda, ingredienser, klinga & partiklar -->
+  <canvas id="gameCanvas" aria-label="Spelplan för Mats Heta Sås"></canvas>
+
+  <!-- Felsäker varning om något oväntat inträffar -->
+  <div id="errorBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-red-950 border-2 border-red-400 text-red-100 rounded-2xl px-4 py-2 text-xs font-bold shadow-2xl max-w-[92vw] text-center"></div>
+
+  <!-- =====================================================================
+       SPEL-HUD (Visas under pågående runda)
+       ===================================================================== -->
+  <div id="hud" class="hidden">
+    <!-- Övre rad: Glasburk/Poäng | Tid/Liv + Paus/Ljud | Scoville/Kombo -->
+    <div class="flex items-start justify-between gap-2 w-full">
+      <!-- Vänster: Mats glasburk-mätare + antal burkar & poäng -->
+      <div class="hud-pill rounded-2xl px-2.5 py-1.5 flex items-center gap-2 min-w-0">
+        <!-- SVG-glasburk som fylls live med bubblande sås -->
+        <div class="relative w-10 h-12 sm:w-11 sm:h-13 shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 64 78" class="w-full h-full drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)]" aria-hidden="true">
+            <defs>
+              <clipPath id="jarInsideClip">
+                <rect x="11" y="20" width="42" height="50" rx="10" />
+              </clipPath>
+              <linearGradient id="sauceFillGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f97316" />
+                <stop offset="45%" stop-color="#dc2626" />
+                <stop offset="100%" stop-color="#7f1d1d" />
+              </linearGradient>
+            </defs>
+            <!-- Glasburk bakgrund -->
+            <rect x="10" y="19" width="44" height="52" rx="11" fill="rgba(18,8,4,0.8)" stroke="rgba(255,244,225,0.68)" stroke-width="2" />
+            <!-- Såsfyllning (höjd justeras av JS) -->
+            <g clip-path="url(#jarInsideClip)">
+              <rect id="jarFillRect" x="10" y="70" width="44" height="0" fill="url(#sauceFillGrad)" />
+              <ellipse id="jarSurfaceOval" cx="32" cy="70" rx="22" ry="3.2" fill="#fdba74" opacity="0.82" />
+              <!-- Små bubblor -->
+              <circle cx="22" cy="58" r="2.2" fill="rgba(255,220,170,0.45)" />
+              <circle cx="40" cy="50" r="1.8" fill="rgba(255,220,170,0.4)" />
+              <circle cx="31" cy="64" r="1.6" fill="rgba(255,220,170,0.35)" />
+            </g>
+            <!-- Svart metallock -->
+            <rect x="8" y="6" width="48" height="14" rx="4" fill="#18181b" stroke="#52525b" stroke-width="1.5" />
+            <rect x="12" y="8" width="40" height="3" rx="1.5" fill="rgba(255,255,255,0.22)" />
+            <!-- Glansreflektion på glaset -->
+            <rect x="15" y="25" width="4" height="38" rx="2" fill="rgba(255,255,255,0.22)" />
+          </svg>
+          <span id="jarPercentText" class="absolute bottom-1 left-0 right-0 text-center text-[8px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] tabular-nums">0%</span>
+        </div>
+
+        <div class="leading-tight min-w-0">
+          <div class="flex items-baseline gap-1">
+            <span id="hudJars" class="font-display text-2xl sm:text-3xl text-yellow-300 leading-none tabular-nums">0</span>
+            <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-200">burkar</span>
+          </div>
+          <div id="hudScore" class="text-[10px] sm:text-xs font-bold text-orange-200 tabular-nums">0 poäng</div>
+          <!-- Superhetta-mätare visas när Gyllene Habanero / full värme aktiveras -->
+          <div id="superHeatBarWrap" class="hidden mt-1 w-20 sm:w-24 h-2 rounded-full bg-black/60 border border-yellow-300/60 overflow-hidden">
+            <div id="superHeatBarFill" class="h-full bg-gradient-to-r from-yellow-300 via-orange-400 to-red-500" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mitten: Tid/Liv + Paus/Ljud -->
+      <div class="flex flex-col items-center gap-1 shrink-0">
+        <div class="hud-pill rounded-2xl px-3 py-1.5 flex items-center gap-2">
+          <div class="text-center leading-tight">
+            <div id="hudTimerOrLives" class="font-display text-lg sm:text-xl text-white leading-none tabular-nums whitespace-nowrap">60s</div>
+            <div id="hudModePill" class="text-[9px] font-bold uppercase tracking-wider text-amber-300/90 mt-0.5">Tidspress</div>
+          </div>
+          <div class="flex items-center gap-1 hud-interactive">
+            <button id="pauseBtn" type="button" aria-label="Pausa spelet"
+              class="w-9 h-9 rounded-xl bg-black/45 hover:bg-black/65 border border-amber-400/40 text-amber-100 flex items-center justify-center cursor-pointer active:scale-95 transition">
+              <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            </button>
+            <button id="soundBtn" type="button" aria-label="Slå av eller på ljud"
+              class="w-9 h-9 rounded-xl bg-black/45 hover:bg-black/65 border border-amber-400/40 text-amber-100 flex items-center justify-center cursor-pointer active:scale-95 transition">
+              <svg id="soundIconOn" viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg id="soundIconOff" viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current hidden" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Höger: Scoville-hetta + Kombo -->
+      <div class="hud-pill rounded-2xl px-2.5 py-1.5 text-right leading-tight shrink-0 hidden sm:block">
+        <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-300">Hetta</div>
+        <div id="hudShu" class="font-display text-sm text-orange-200 tabular-nums whitespace-nowrap">0 SHU</div>
+        <div id="hudComboWrap" class="hidden mt-0.5 text-[10px] font-extrabold text-yellow-300 tabular-nums">
+          &#128293; <span id="hudComboText">3x</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Centerbanner för Sats-bonus / Superhetta -->
+    <div id="batchBanner" class="hidden fixed left-1/2 top-1/3 z-30 pointer-events-none whitespace-nowrap px-5 py-2 rounded-full bg-gradient-to-r from-red-700 via-amber-500 to-emerald-700 border-2 border-yellow-200 shadow-2xl font-display text-base sm:text-xl text-white drop-shadow-lg"></div>
+
+    <!-- Botten: Kompakt checklista för alla 8 ingredienser (Sats-bonus = +1 extra burk) -->
+    <div class="flex justify-center w-full">
+      <div class="bg-black/65 border border-amber-400/40 rounded-2xl px-2.5 py-1.5 shadow-xl max-w-full min-w-[230px]">
+        <div class="flex items-center justify-center gap-1 sm:gap-1.5 flex-wrap" id="batchChecklist">
+          <!-- Fylls dynamiskt av JS -->
+        </div>
+        <div class="batch-progress-track">
+          <div id="batchProgressFill" class="batch-progress-fill"></div>
+        </div>
+        <div class="text-center text-[9px] sm:text-[10px] font-semibold text-amber-100/90 mt-1 leading-none">
+          <span id="batchCountLabel" class="tabular-nums font-bold text-amber-300">0/8 i satsen</span> &bull; Alla 8 = <span class="text-yellow-300 font-bold">+1 extra burk!</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       STARTSKÄRM
+       ===================================================================== -->
+  <div id="menuScreen" class="overlay-backdrop">
+    <div class="wood-panel thin-scroll w-full max-w-md text-center">
+      <!-- Diskret julbelysning -->
+      <div class="fairy-lights" aria-hidden="true">
+        <span class="fairy-bulb red"></span>
+        <span class="fairy-bulb warm"></span>
+        <span class="fairy-bulb grn"></span>
+        <span class="fairy-bulb warm"></span>
+        <span class="fairy-bulb red"></span>
+        <span class="fairy-bulb warm"></span>
+        <span class="fairy-bulb grn"></span>
+      </div>
+
+      <!-- Jultävlings-banderoll med live nedräkning till Julafton -->
+      <div class="xmas-ribbon rounded-2xl px-3 py-1.5 mb-2 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2">
+        <span class="font-display text-[10px] sm:text-xs text-yellow-200 tracking-wider uppercase whitespace-nowrap">&#127876; Jultävlingen 2026</span>
+        <span class="hidden sm:inline text-yellow-300/60">&bull;</span>
+        <span id="xmasCountdownMenu" class="font-rounded font-bold text-xs sm:text-sm text-white tabular-nums">Räknar ner till julafton...</span>
+      </div>
+
+      <!-- Status för delad online-topplista -->
+      <div class="flex justify-center mb-2">
+        <span id="cloudStatusMenu" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/45 border border-amber-400/35 text-[10px] sm:text-[11px] font-semibold text-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>Förbereder topplista...</span>
+        </span>
+      </div>
+
+      <!-- Autentisk rund lock-etikett inspirerad av Mats burk -->
+      <div class="flex items-center justify-center mb-1">
+        <div class="menu-label-emblem drop-shadow-[0_12px_22px_rgba(0,0,0,0.72)]">
+          <svg viewBox="0 0 200 200" class="relative w-full h-full" role="img" aria-label="Mats Heta Sås etikett">
+            <!-- Svart metallock (burkkant) med diskret metallräffling -->
+            <circle cx="100" cy="100" r="97" fill="#141414" stroke="#3f3f46" stroke-width="2.5" />
+            <circle cx="100" cy="100" r="93" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2.5" stroke-dasharray="3 5" />
+            <path d="M24 72 A86 86 0 0 1 176 72" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="5" stroke-linecap="round" />
+            <!-- Rund vit etikett -->
+            <circle cx="100" cy="100" r="82" fill="#f7f4ec" stroke="#d8d1c2" stroke-width="1.5" />
+            <circle cx="100" cy="100" r="78" fill="none" stroke="rgba(168,162,158,0.25)" stroke-width="1" />
+
+            <!-- Handritad chilikvist med blad & små vita blommor (som på Mats burk) -->
+            <g stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+              <!-- Huvudgren -->
+              <path d="M62 72 Q96 76 139 68" fill="none" stroke-width="2.8" />
+              <path d="M84 74 Q74 88 62 96" fill="none" stroke-width="2" />
+              <path d="M106 73 Q102 92 98 106" fill="none" stroke-width="2" />
+              <path d="M124 70 Q130 92 128 112" fill="none" stroke-width="2.2" />
+
+              <!-- Gröna blad -->
+              <path d="M68 73 C56 64 46 68 42 75 C52 78 62 78 68 73 Z" fill="#4d7c0f" stroke-width="1.4" />
+              <path d="M77 79 C66 78 58 84 55 92 C65 92 74 87 77 79 Z" fill="#3f6212" stroke-width="1.4" />
+              <path d="M92 75 C94 87 88 96 81 100 C80 90 84 80 92 75 Z" fill="#4d7c0f" stroke-width="1.4" />
+              <path d="M105 79 C116 74 123 79 126 86 C117 89 109 86 105 79 Z" fill="#65a30d" stroke-width="1.4" />
+              <path d="M119 92 C108 93 102 100 100 108 C110 108 117 101 119 92 Z" fill="#3f6212" stroke-width="1.4" />
+              <path d="M132 71 C143 66 152 72 155 80 C145 81 136 78 132 71 Z" fill="#4d7c0f" stroke-width="1.4" />
+
+              <!-- Små vita chiliblommor -->
+              <g fill="#fffdf8" stroke="#1c1917" stroke-width="1">
+                <circle cx="96" cy="70" r="3.4" />
+                <circle cx="115" cy="68" r="3" />
+                <circle cx="112" cy="96" r="2.8" />
+                <circle cx="96" cy="70" r="0.9" fill="#a16207" stroke="none" />
+                <circle cx="115" cy="68" r="0.8" fill="#a16207" stroke="none" />
+                <circle cx="112" cy="96" r="0.8" fill="#a16207" stroke="none" />
+              </g>
+
+              <!-- Röd böjd chili som hänger ner till höger -->
+              <path d="M126 110 C123 106 130 104 134 109 C139 116 139 135 127 148 C115 161 95 167 84 166 C94 159 108 148 116 134 C122 123 123 114 126 110 Z"
+                    fill="#dc2626" stroke="#1c1917" stroke-width="2.2" />
+              <!-- Glans på chilin -->
+              <path d="M129 116 C132 126 128 139 117 149" fill="none" stroke="rgba(255,230,220,0.65)" stroke-width="2.2" stroke-linecap="round" />
+              <!-- Liten grön stjälkhätta -->
+              <path d="M123 111 Q128 106 134 111 Q129 114 123 111 Z" fill="#3f6212" stroke="#1c1917" stroke-width="1.3" />
+            </g>
+
+            <!-- Handritad text: MATS / HETA / SÅS -->
+            <text x="99" y="55" text-anchor="middle" fill="#1c1917" font-family="'Caveat Brush', 'Fredoka', Georgia, serif" font-size="31" font-weight="700" letter-spacing="1.5">MATS</text>
+            <text x="68" y="121" text-anchor="middle" fill="#1c1917" font-family="'Caveat Brush', 'Fredoka', Georgia, serif" font-size="25" font-weight="700" transform="rotate(-7 68 121)">HETA</text>
+            <text x="74" y="147" text-anchor="middle" fill="#1c1917" font-family="'Caveat Brush', 'Fredoka', Georgia, serif" font-size="27" font-weight="700" transform="rotate(-4 74 147)">SÅS</text>
+          </svg>
+        </div>
+      </div>
+
+      <h1 class="font-display text-2xl sm:text-[27px] text-amber-300 leading-none drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)]">
+        MATS HETA SÅS
+      </h1>
+      <p class="text-xs sm:text-sm font-semibold text-orange-100/95 mt-1 mb-2.5 italic">
+        &rdquo;Liten burk, stor personlighet!&rdquo;
+      </p>
+
+      <!-- Spelarnamn -->
+      <div class="flex items-center gap-2 bg-black/40 border border-amber-400/35 rounded-2xl px-3 py-1.5 mb-2.5">
+        <label for="playerNameInput" class="text-[11px] font-extrabold uppercase tracking-wide text-amber-300 whitespace-nowrap">Kock:</label>
+        <input id="playerNameInput" type="text" maxlength="18" placeholder="Ditt namn till topplistan"
+          class="flex-1 min-w-0 bg-black/40 border border-amber-400/30 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white placeholder-amber-200/45 focus:outline-none focus:border-yellow-300" />
+      </div>
+
+      <!-- Val av spelläge -->
+      <div class="grid grid-cols-3 gap-2 mb-3" role="group" aria-label="Välj spelläge">
+        <button type="button" data-mode="arcade" class="mode-card active rounded-2xl p-2 text-center cursor-pointer">
+          <span class="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-yellow-400 text-red-950 font-display text-[8px] leading-none tracking-wider shadow whitespace-nowrap">TÄVLING</span>
+          <div class="text-lg mt-0.5 mb-0.5">&#9201;&#65039;</div>
+          <div class="font-display text-[11px] text-amber-200 leading-tight">Tidspress</div>
+          <div class="text-[10px] text-orange-200/85">60 sek &bull; Bäst</div>
+          <div id="bestArcadeMenu" class="text-[9px] font-bold text-yellow-300 mt-1 tabular-nums">Rekord: 0 burk</div>
+        </button>
+
+        <button type="button" data-mode="classic" class="mode-card rounded-2xl p-2 text-center cursor-pointer">
+          <div class="text-lg mt-0.5 mb-0.5">&#128163;</div>
+          <div class="font-display text-[11px] text-amber-200 leading-tight">Klassisk</div>
+          <div class="text-[10px] text-orange-200/85">3 liv &bull; Bomber</div>
+          <div id="bestClassicMenu" class="text-[9px] font-bold text-yellow-300 mt-1 tabular-nums">Rekord: 0 burk</div>
+        </button>
+
+        <button type="button" data-mode="zen" class="mode-card rounded-2xl p-2 text-center cursor-pointer">
+          <div class="text-lg mt-0.5 mb-0.5">&#127876;</div>
+          <div class="font-display text-[11px] text-amber-200 leading-tight">Jul-Zen</div>
+          <div class="text-[10px] text-orange-200/85">90 sek &bull; Lugn</div>
+          <div id="bestZenMenu" class="text-[9px] font-bold text-yellow-300 mt-1 tabular-nums">Rekord: 0 burk</div>
+        </button>
+      </div>
+
+      <!-- Huvudknappar -->
+      <div class="flex flex-col gap-2">
+        <button id="startGameBtn" type="button" class="btn-fire py-3 rounded-2xl font-display text-lg text-white cursor-pointer tracking-wider">
+          &#128293; SPELA NU
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="openScoreboardBtn" type="button" class="btn-xmas py-2 rounded-xl font-display text-xs sm:text-sm text-white cursor-pointer">
+            &#127942; TOPPLISTA
+          </button>
+          <button id="menuSoundBtn" type="button" class="btn-wood py-2 rounded-xl font-rounded font-bold text-xs sm:text-sm text-amber-100 cursor-pointer">
+            &#128266; Ljud: PÅ
+          </button>
+        </div>
+      </div>
+
+      <!-- Liten ingrediensrad längst ner -->
+      <div class="mt-3 pt-2 border-t border-amber-400/20">
+        <div class="text-[9px] font-bold uppercase tracking-widest text-amber-300/80 mb-1">Skär alla 8 för +1 extra burk</div>
+        <div class="flex flex-wrap items-center justify-center gap-1 text-[10px] text-amber-100/90">
+          <span class="px-1.5 py-0.5 rounded-full bg-black/35 border border-amber-400/20">&#129745; Paprika</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-black/35 border border-amber-400/20">&#127813; Tomat</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-black/35 border border-amber-400/20">&#129754; Ingefära</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-black/35 border border-amber-400/20">&#129476; Vitlök</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-black/35 border border-amber-400/20">&#129482; Socker</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-black/35 border border-amber-400/20">&#127798;&#65039; Habanero</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-black/35 border border-amber-400/20">&#129474; Salt/peppar</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-black/35 border border-amber-400/20">&#129524; Vinäger</span>
+        </div>
+        <p class="text-[10px] text-amber-200/70 mt-1.5">Svep med fingret eller håll ner musknappen &bull; P = Pausa</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       PAUSSKÄRM
+       ===================================================================== -->
+  <div id="pauseScreen" class="overlay-backdrop hidden">
+    <div class="wood-panel w-full max-w-xs text-center">
+      <div class="fairy-lights" aria-hidden="true">
+        <span class="fairy-bulb warm"></span>
+        <span class="fairy-bulb red"></span>
+        <span class="fairy-bulb grn"></span>
+        <span class="fairy-bulb warm"></span>
+      </div>
+      <div class="text-4xl mb-1">&#9208;&#65039;</div>
+      <h2 class="font-display text-2xl text-amber-300 mb-1">PAUSAT</h2>
+      <p class="text-xs text-orange-100/85 mb-4">Såsen vilar en stund på spisen.</p>
+      <div class="flex flex-col gap-2">
+        <button id="resumeBtn" type="button" class="btn-fire py-2.5 rounded-2xl font-display text-base text-white cursor-pointer">
+          FORTSÄTT
+        </button>
+        <button id="restartFromPauseBtn" type="button" class="btn-xmas py-2 rounded-xl font-display text-sm text-white cursor-pointer">
+          &#128260; BÖRJA OM
+        </button>
+        <button id="pauseMenuBtn" type="button" class="btn-wood py-2 rounded-xl font-rounded font-bold text-sm text-amber-100 cursor-pointer">
+          &larr; Startmeny
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       SLUTSKÄRM / SMAKRAPPORT & SCOVILLE-BETYG
+       ===================================================================== -->
+  <div id="endScreen" class="overlay-backdrop hidden">
+    <div class="wood-panel thin-scroll w-full max-w-sm text-center">
+      <div class="fairy-lights" aria-hidden="true">
+        <span class="fairy-bulb warm"></span>
+        <span class="fairy-bulb red"></span>
+        <span class="fairy-bulb warm"></span>
+        <span class="fairy-bulb grn"></span>
+        <span class="fairy-bulb warm"></span>
+        <span class="fairy-bulb red"></span>
+        <span class="fairy-bulb warm"></span>
+      </div>
+
+      <div id="endReasonBadge" class="inline-block px-3 py-0.5 rounded-full bg-emerald-700/60 border border-emerald-300/65 text-emerald-100 text-[10px] font-extrabold uppercase tracking-wider mb-1 shadow">
+        TIDEN ÄR UTE — BRA JOBBAT!
+      </div>
+      <h2 id="endTitle" class="font-display text-2xl sm:text-[26px] text-amber-300 leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]">SÅSEN ÄR BURKAD!</h2>
+
+      <div id="newRecordBadge" class="hidden inline-block mt-1 px-3 py-0.5 rounded-full bg-gradient-to-r from-yellow-300 via-amber-300 to-yellow-400 text-red-950 font-display text-[10px] tracking-wide shadow-lg border border-yellow-100">
+        &#11088; NYTT REKORD!
+      </div>
+
+      <!-- Huvudresultat: Burkar (hjälte-ruta), Plats & Scoville -->
+      <div class="stat-panel grid grid-cols-3 gap-1.5 my-2.5 rounded-2xl p-2">
+        <div class="stat-hero-jars rounded-xl py-1.5 px-1 flex flex-col justify-center items-center">
+          <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-200">&#129379; Burkar</div>
+          <div id="finalJars" class="font-display text-3xl text-yellow-300 leading-none tabular-nums mt-0.5 drop-shadow">0</div>
+        </div>
+        <div class="flex flex-col justify-center items-center border-x border-amber-400/20 px-1">
+          <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-300">Plats</div>
+          <div id="finalRank" class="font-display text-2xl text-white leading-tight tabular-nums">#1</div>
+          <div id="finalBestText" class="text-[9px] text-orange-200/85 tabular-nums leading-tight">Rekord: 0 burk</div>
+        </div>
+        <div class="flex flex-col justify-center items-center px-1">
+          <div class="text-[9px] font-extrabold uppercase tracking-wider text-amber-300">Scoville</div>
+          <div id="finalShu" class="font-display text-sm sm:text-[15px] text-orange-300 leading-tight tabular-nums whitespace-nowrap">0 SHU</div>
+          <div id="finalCombo" class="text-[9px] text-amber-200/85 leading-tight mt-0.5">Kombo: 0x</div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-2 text-xs font-bold text-amber-100 mb-0.5">
+        <span id="finalSubScore" class="px-2.5 py-0.5 rounded-full bg-black/35 border border-amber-400/25 tabular-nums">0 poäng &bull; 0 satser</span>
+      </div>
+      <p id="finalFlavorTitle" class="text-xs font-semibold text-yellow-300 italic mb-2">&rdquo;Snäll fredagstaco&rdquo;</p>
+
+      <!-- Recept-sammanfattning av skurna ingredienser (stiligt 4x2-receptkort) -->
+      <div class="text-[9px] font-extrabold uppercase tracking-widest text-amber-300/80 mb-1">Ditt recept i satsen</div>
+      <div id="recipeBreakdown" class="grid grid-cols-4 gap-1.5 mb-2.5"></div>
+
+      <!-- Snabb uppdatering av namn för topplistan -->
+      <div class="flex items-center gap-2 bg-black/40 border border-amber-400/35 rounded-2xl px-2.5 py-1.5 mb-1">
+        <label for="endNameInput" class="text-[10px] font-bold uppercase text-amber-300 whitespace-nowrap">Namn:</label>
+        <input id="endNameInput" type="text" maxlength="18" placeholder="Ditt namn"
+          class="flex-1 min-w-0 bg-black/45 border border-amber-400/35 rounded-lg px-2 py-1 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-yellow-300" />
+        <button id="saveNameBtn" type="button" class="btn-xmas px-3 py-1 rounded-lg font-display text-[10px] text-white cursor-pointer whitespace-nowrap">
+          SPARA
+        </button>
+      </div>
+      <p id="saveStatusText" class="text-[10px] font-semibold text-amber-200/85 mb-2 min-h-[14px]"></p>
+
+      <!-- Knappar -->
+      <div class="flex flex-col gap-2">
+        <button id="playAgainBtn" type="button" class="btn-fire py-2.5 rounded-2xl font-display text-base text-white cursor-pointer tracking-wide">
+          &#128293; SPELA IGEN
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="endScoreboardBtn" type="button" class="btn-xmas py-2 rounded-xl font-display text-xs text-white cursor-pointer">
+            &#127942; TOPPLISTA
+          </button>
+          <button id="copyResultBtn" type="button" class="btn-wood py-2 rounded-xl font-rounded font-bold text-xs text-amber-100 cursor-pointer">
+            &#128203; Kopiera resultat
+          </button>
+        </div>
+        <button id="endMenuBtn" type="button" class="text-xs font-bold text-amber-200/85 hover:text-yellow-300 py-0.5 cursor-pointer">
+          &larr; Till startmenyn
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOPPLISTA / SCOREBOARD MODAL
+       ===================================================================== -->
+  <div id="scoreboardScreen" class="overlay-backdrop hidden">
+    <div class="wood-panel thin-scroll w-full max-w-md flex flex-col">
+      <div class="fairy-lights" aria-hidden="true">
+        <span class="fairy-bulb red"></span>
+        <span class="fairy-bulb warm"></span>
+        <span class="fairy-bulb grn"></span>
+        <span class="fairy-bulb warm"></span>
+        <span class="fairy-bulb red"></span>
+      </div>
+
+      <div class="text-center mb-2">
+        <h2 class="font-display text-2xl text-amber-300 leading-tight">&#127942; JULTOPPLISTAN</h2>
+        <div id="xmasCountdownBoard" class="text-xs font-bold text-yellow-200 tabular-nums mt-0.5"></div>
+        <div class="flex justify-center mt-1.5">
+          <span id="cloudStatusBoard" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/45 border border-amber-400/35 text-[10px] font-semibold text-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span>Lokal topplista</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Filter per spelläge -->
+      <div class="flex items-center gap-1 p-1 rounded-2xl bg-black/45 border border-amber-400/25 overflow-x-auto mb-2">
+        <button type="button" data-filter="all" class="lb-filter flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer whitespace-nowrap">Alla</button>
+        <button type="button" data-filter="arcade" class="lb-filter flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer whitespace-nowrap">Tidspress</button>
+        <button type="button" data-filter="classic" class="lb-filter flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer whitespace-nowrap">Klassisk</button>
+        <button type="button" data-filter="zen" class="lb-filter flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer whitespace-nowrap">Jul-Zen</button>
+      </div>
+
+      <!-- Lista -->
+      <div id="leaderboardList" class="thin-scroll flex flex-col gap-1.5 max-h-[44dvh] overflow-y-auto pr-0.5 mb-3"></div>
+
+      <!-- Åtgärdsknappar -->
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <button id="copyBoardBtn" type="button" class="btn-wood py-2 rounded-xl font-rounded font-bold text-xs text-amber-100 cursor-pointer">
+          &#128203; Kopiera listan
+        </button>
+        <button id="exportBoardBtn" type="button" class="btn-wood py-2 rounded-xl font-rounded font-bold text-xs text-amber-100 cursor-pointer">
+          &#128190; Spara kopia
+        </button>
+      </div>
+      <button id="closeScoreboardBtn" type="button" class="btn-fire py-2.5 rounded-2xl font-display text-sm text-white cursor-pointer">
+        STÄNG
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast-notis (ersätter alert()) -->
+  <div id="toast" class="px-4 py-2 rounded-full bg-amber-950/95 border border-yellow-300/70 text-yellow-100 font-bold text-xs shadow-2xl"></div>
+
+  <!-- =====================================================================
+       MOLNKOPPLING (Firebase Firestore) — dina egna nycklar är inlagda!
+       ===================================================================== -->
+  <script>
+    window.CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAaTq0B1nQ_UH6y5_YsUaoQtsTT82_Y1Eg",
+      authDomain: "mats-heta-sas.firebaseapp.com",
+      projectId: "mats-heta-sas",
+      storageBucket: "mats-heta-sas.firebasestorage.app",
+      messagingSenderId: "302871830682",
+      appId: "1:302871830682:web:08b03048221e2bd2d4ff23"
+    };
+  </script>
+
+  <!-- =====================================================================
+       FRISTÅENDE MOLNMODUL (får aldrig hindra spelet från att starta!)
+       ===================================================================== -->
+  <script type="module">
+    // Brygga mellan modulskriptet (Firebase) och huvudspelet
+    const bridge = {
+      mode: 'local', // 'cloud' | 'local' | 'session'
+      statusText: 'Lokal topplista (sparas på enheten)',
+      uid: 'local-session',
+      entries: [],
+      ready: false,
+      saveScore: async () => false,
+      updateEntryName: async () => false,
+      deleteEntry: async () => false
+    };
+    window.MatsCloud = bridge;
+
+    /**
+     * Meddelar huvudspelet när molnstatus eller resultatlista uppdateras.
+     */
+    function notify() {
+      try {
+        window.dispatchEvent(new CustomEvent('mats-cloud-update', { detail: bridge }));
+      } catch (e) {}
+    }
+
+    /**
+     * Initierar Firebase Auth (anonym inloggning) och realtidslyssnare mot Firestore.
+     * Faller alltid tillbaka till lokal topplista om nät/regler inte tillåter moln.
+     */
+    async function initCloud() {
+      const cfg = window.CUSTOM_FIREBASE_CONFIG || (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null);
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        bridge.ready = true;
+        notify();
+        return;
+      }
+
+      try {
+        const appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : 'mats-heta-sas-2026';
+        const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+        const { getAuth, signInAnonymously, signInWithCustomToken } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+        const { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+        const app = initializeApp(cfg);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        bridge.uid = auth.currentUser ? auth.currentUser.uid : 'anon-' + Math.random().toString(36).slice(2, 10);
+        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'scoreboard');
+
+        bridge.saveScore = async (entry) => {
+          const id = entry.id || ('r-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
+          const payload = { ...entry, id, ownerId: bridge.uid };
+          await setDoc(doc(colRef, id), payload);
+          return id;
+        };
+
+        bridge.updateEntryName = async (id, name) => {
+          await updateDoc(doc(colRef, id), { name });
+          return true;
+        };
+
+        bridge.deleteEntry = async (id) => {
+          await deleteDoc(doc(colRef, id));
+          return true;
+        };
+
+        onSnapshot(colRef, (snap) => {
+          const list = [];
+          snap.forEach((d) => {
+            const data = d.data();
+            if (data && typeof data.jars === 'number') {
+              list.push({ ...data, id: d.id });
+            }
+          });
+          bridge.entries = list;
+          bridge.mode = 'cloud';
+          bridge.statusText = 'Delad online-topplista aktiv';
+          bridge.ready = true;
+          notify();
+        }, (err) => {
+          console.warn('Firestore snapshot-fel:', err);
+          bridge.mode = 'local';
+          bridge.statusText = (err && err.code === 'permission-denied')
+            ? 'Firebase-regler blockerar läsning (kör lokalt)'
+            : 'Kunde inte läsa molnet (kör lokalt)';
+          bridge.ready = true;
+          notify();
+        });
+      } catch (err) {
+        console.warn('Molnkoppling misslyckades:', err);
+        bridge.mode = 'local';
+        if (err && err.code === 'auth/configuration-not-found') {
+          bridge.statusText = 'Aktivera Anonym inloggning i Firebase';
+        } else if (err && err.code === 'auth/operation-not-allowed') {
+          bridge.statusText = 'Slå på Anonym inloggning i Authentication';
+        } else if (err && err.code === 'auth/unauthorized-domain') {
+          bridge.statusText = 'Lägg till domänen i Authorized domains i Firebase';
+        } else {
+          bridge.statusText = 'Lokal topplista (moln ej nåbart)';
+        }
+        bridge.ready = true;
+        notify();
+      }
+    }
+
+    initCloud();
+  </script>
+
+  <!-- =====================================================================
+       HUVUDSPELMOTOR (Helt självgående – startar omedelbart!)
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Global felhanterare så spelet aldrig misslyckas tyst
+      window.addEventListener('error', (ev) => {
+        const b = document.getElementById('errorBanner');
+        if (b) {
+          b.textContent = 'Något gick fel: ' + (ev.message || 'okänt fel') + ' — ladda om sidan.';
+          b.classList.remove('hidden');
+        }
+      });
+
+      // --- DOM-referenser ---
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const hud = document.getElementById('hud');
+      const jarFillRect = document.getElementById('jarFillRect');
+      const jarSurfaceOval = document.getElementById('jarSurfaceOval');
+      const jarPercentText = document.getElementById('jarPercentText');
+      const hudJars = document.getElementById('hudJars');
+      const hudScore = document.getElementById('hudScore');
+      const superHeatBarWrap = document.getElementById('superHeatBarWrap');
+      const superHeatBarFill = document.getElementById('superHeatBarFill');
+      const hudTimerOrLives = document.getElementById('hudTimerOrLives');
+      const hudModePill = document.getElementById('hudModePill');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const soundIconOn = document.getElementById('soundIconOn');
+      const soundIconOff = document.getElementById('soundIconOff');
+      const hudShu = document.getElementById('hudShu');
+      const hudComboWrap = document.getElementById('hudComboWrap');
+      const hudComboText = document.getElementById('hudComboText');
+      const batchBanner = document.getElementById('batchBanner');
+      const batchChecklist = document.getElementById('batchChecklist');
+      const batchCountLabel = document.getElementById('batchCountLabel');
+      const batchProgressFill = document.getElementById('batchProgressFill');
+
+      const menuScreen = document.getElementById('menuScreen');
+      const xmasCountdownMenu = document.getElementById('xmasCountdownMenu');
+      const cloudStatusMenu = document.getElementById('cloudStatusMenu');
+      const playerNameInput = document.getElementById('playerNameInput');
+      const modeCards = document.querySelectorAll('.mode-card');
+      const bestArcadeMenu = document.getElementById('bestArcadeMenu');
+      const bestClassicMenu = document.getElementById('bestClassicMenu');
+      const bestZenMenu = document.getElementById('bestZenMenu');
+      const startGameBtn = document.getElementById('startGameBtn');
+      const openScoreboardBtn = document.getElementById('openScoreboardBtn');
+      const menuSoundBtn = document.getElementById('menuSoundBtn');
+
+      const pauseScreen = document.getElementById('pauseScreen');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
+      const pauseMenuBtn = document.getElementById('pauseMenuBtn');
+
+      const endScreen = document.getElementById('endScreen');
+      const endReasonBadge = document.getElementById('endReasonBadge');
+      const endTitle = document.getElementById('endTitle');
+      const newRecordBadge = document.getElementById('newRecordBadge');
+      const finalJars = document.getElementById('finalJars');
+      const finalRank = document.getElementById('finalRank');
+      const finalBestText = document.getElementById('finalBestText');
+      const finalShu = document.getElementById('finalShu');
+      const finalCombo = document.getElementById('finalCombo');
+      const finalSubScore = document.getElementById('finalSubScore');
+      const finalFlavorTitle = document.getElementById('finalFlavorTitle');
+      const recipeBreakdown = document.getElementById('recipeBreakdown');
+      const endNameInput = document.getElementById('endNameInput');
+      const saveNameBtn = document.getElementById('saveNameBtn');
+      const saveStatusText = document.getElementById('saveStatusText');
+      const playAgainBtn = document.getElementById('playAgainBtn');
+      const endScoreboardBtn = document.getElementById('endScoreboardBtn');
+      const copyResultBtn = document.getElementById('copyResultBtn');
+      const endMenuBtn = document.getElementById('endMenuBtn');
+
+      const scoreboardScreen = document.getElementById('scoreboardScreen');
+      const xmasCountdownBoard = document.getElementById('xmasCountdownBoard');
+      const cloudStatusBoard = document.getElementById('cloudStatusBoard');
+      const lbFilters = document.querySelectorAll('.lb-filter');
+      const leaderboardList = document.getElementById('leaderboardList');
+      const copyBoardBtn = document.getElementById('copyBoardBtn');
+      const exportBoardBtn = document.getElementById('exportBoardBtn');
+      const closeScoreboardBtn = document.getElementById('closeScoreboardBtn');
+
+      const toastEl = document.getElementById('toast');
+
+      // --- De 8 riktiga ingredienserna i Mats Heta Sås ---
+      const INGREDIENTS = [
+        { id: 'paprika',     name: 'Paprika',          short: 'Paprika',  icon: '&#129745;', pts: 12, fill: 14, shu: 400,   juice: '#ef4444', radius: 34, weight: 1.2 },
+        { id: 'tomat',       name: 'Tomat',            short: 'Tomat',    icon: '&#127813;', pts: 10, fill: 16, shu: 100,   juice: '#dc2626', radius: 32, weight: 1.3 },
+        { id: 'ingefara',    name: 'Ingefära',         short: 'Ingefära', icon: '&#129754;', pts: 15, fill: 11, shu: 3800,  juice: '#eab308', radius: 32, weight: 1.0 },
+        { id: 'vitlok',      name: 'Vitlök',           short: 'Vitlök',   icon: '&#129476;', pts: 12, fill: 10, shu: 1500,  juice: '#f5f0e1', radius: 28, weight: 1.05 },
+        { id: 'socker',      name: 'Socker',           short: 'Socker',   icon: '&#129482;', pts: 14, fill: 12, shu: 0,     juice: '#f8fafc', radius: 31, weight: 0.95 },
+        { id: 'habanero',    name: 'Habanero',         short: 'Habanero', icon: '&#127798;&#65039;', pts: 22, fill: 18, shu: 55000, juice: '#f97316', radius: 30, weight: 1.15 },
+        { id: 'salt_peppar', name: 'Salt & peppar',    short: 'Krydda',   icon: '&#129474;', pts: 14, fill: 11, shu: 2200,  juice: '#e2e8f0', radius: 29, weight: 0.95 },
+        { id: 'vinager',     name: 'Vinäger',          short: 'Vinäger',  icon: '&#129524;', pts: 16, fill: 15, shu: 300,   juice: '#f59e0b', radius: 30, weight: 0.95 }
+      ];
+
+      const INGREDIENT_MAP = {};
+      INGREDIENTS.forEach(it => { INGREDIENT_MAP[it.id] = it; });
+
+      // Spellägen: Tidspress (standard), Klassisk (3 liv + bomb = game over), Jul-Zen (lugn utan bomber)
+      const MODE_META = {
+        arcade:  { label: 'Tidspress', duration: 60, bombs: true,  lives: 0 },
+        classic: { label: 'Klassisk',  duration: 0,  bombs: true,  lives: 3 },
+        zen:     { label: 'Jul-Zen',   duration: 90, bombs: false, lives: 0 }
+      };
+
+      // --- Lokal lagring med säker try/catch (fungerar även i iframes) ---
+      const STORAGE_KEY_BOARD = 'mats_heta_sas_board_v2';
+      const STORAGE_KEY_NAME = 'mats_heta_sas_player_name';
+      const STORAGE_KEY_SOUND = 'mats_heta_sas_sound';
+
+      function safeGetItem(k, fallback = null) {
+        try { const v = window.localStorage.getItem(k); return v !== null ? v : fallback; } catch (e) { return fallback; }
+      }
+      function safeSetItem(k, v) {
+        try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; }
+      }
+
+      // --- Speltillstånd & topplista ---
+      let soundEnabled = safeGetItem(STORAGE_KEY_SOUND, '1') !== '0';
+      let currentMode = 'arcade';
+      let currentBoardFilter = 'all';
+      let localEntries = loadLocalEntries();
+      let cloudState = window.MatsCloud || { mode: 'local', statusText: 'Lokal topplista (sparas på enheten)', uid: 'local-session', entries: [] };
+      let lastSavedEntryId = null;
+      let pendingDeleteId = null;
+      let pendingDeleteTimer = null;
+      let toastTimer = null;
+
+      function loadLocalEntries() {
+        try {
+          const raw = safeGetItem(STORAGE_KEY_BOARD);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveLocalEntries() {
+        return safeSetItem(STORAGE_KEY_BOARD, JSON.stringify(localEntries));
+      }
+
+      function getAllEntries() {
+        if (cloudState.mode === 'cloud') {
+          return cloudState.entries.slice();
+        }
+        return localEntries.slice();
+      }
+
+      function sortEntries(list) {
+        return list.sort((a, b) => {
+          if ((b.jars || 0) !== (a.jars || 0)) return (b.jars || 0) - (a.jars || 0);
+          if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+          return (b.shu || 0) - (a.shu || 0);
+        });
+      }
+
+      // --- Web Audio API Ljudmotor (noll externa filer, alltid redo) ---
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      const SFX = {
+        slice(pitch = 1) {
+          const ac = ensureAudio();
+          if (!ac) return;
+          const now = ac.currentTime;
+          // Kort brus-svisch
+          const bufLen = Math.floor(ac.sampleRate * 0.08);
+          const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+          const noise = ac.createBufferSource();
+          noise.buffer = buf;
+          const filt = ac.createBiquadFilter();
+          filt.type = 'bandpass';
+          filt.frequency.setValueAtTime(1400 * pitch, now);
+          filt.frequency.exponentialRampToValueAtTime(420 * pitch, now + 0.08);
+          const gain = ac.createGain();
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+          noise.connect(filt).connect(gain).connect(ac.destination);
+          noise.start(now);
+
+          // Krispig "pop"-ton
+          const osc = ac.createOscillator();
+          const og = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(310 * pitch, now);
+          osc.frequency.exponentialRampToValueAtTime(620 * pitch, now + 0.06);
+          og.gain.setValueAtTime(0.08, now);
+          og.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+          osc.connect(og).connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        },
+        jarPop() {
+          const ac = ensureAudio();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.connect(gain).connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        },
+        batchFanfare() {
+          const ac = ensureAudio();
+          if (!ac) return;
+          const now = ac.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'triangle';
+            const t = now + i * 0.075;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.14, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+            osc.connect(gain).connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.3);
+          });
+        },
+        golden() {
+          const ac = ensureAudio();
+          if (!ac) return;
+          const now = ac.currentTime;
+          [587.3, 880, 1174.7, 1568].forEach((f, i) => {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'sine';
+            const t = now + i * 0.055;
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.12, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+            osc.connect(gain).connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.34);
+          });
+        },
+        bomb() {
+          const ac = ensureAudio();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(34, now + 0.38);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.connect(gain).connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.44);
+        },
+        tick() {
+          const ac = ensureAudio();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(920, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.connect(gain).connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        }
+      };
+
+      // --- Hjälpfunktioner för formatering & kopiering ---
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      function copyTextSafe(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) {
+            showToast('Kopierat till urklipp!');
+            return;
+          }
+        } catch (e) {}
+        showToast('Kunde inte kopiera automatiskt.');
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, c => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      function formatShu(shu) {
+        return `${Math.round(Number(shu) || 0).toLocaleString('sv-SE')} SHU`;
+      }
+
+      function formatShuShort(shu) {
+        const n = Math.round(Number(shu) || 0);
+        if (n >= 1000000) return `${(n / 1000000).toFixed(2).replace('.', ',')}M SHU`;
+        if (n >= 10000) return `${Math.round(n / 1000)}k SHU`;
+        return `${n.toLocaleString('sv-SE')} SHU`;
+      }
+
+      function formatJars(count) {
+        const n = Number(count) || 0;
+        return `${n} ${n === 1 ? 'burk' : 'burkar'}`;
+      }
+
+      function getFlavorRating(shu) {
+        if (shu >= 1000000) return 'Legendarisk mästarkock — brandkåren larmad!';
+        if (shu >= 500000)  return 'Vulkanvarning! En droppe räcker till en hel julskinka.';
+        if (shu >= 220000)  return 'Äkta Mats-hetta — svetten lackar på bästa sätt!';
+        if (shu >= 80000)   return 'Fin tryck i såsen med rejäl eftervärme.';
+        if (shu >= 20000)   return 'Varm och smakrik — perfekt till tacos & julmat.';
+        return 'Snäll fredagstaco — testa att träffa fler habaneros!';
+      }
+
+      function updateSoundUI() {
+        soundIconOn.classList.toggle('hidden', !soundEnabled);
+        soundIconOff.classList.toggle('hidden', soundEnabled);
+        menuSoundBtn.innerHTML = soundEnabled ? '&#128266; Ljud: PÅ' : '&#128263; Ljud: AV';
+      }
+
+      function toggleSound() {
+        soundEnabled = !soundEnabled;
+        safeSetItem(STORAGE_KEY_SOUND, soundEnabled ? '1' : '0');
+        updateSoundUI();
+        if (soundEnabled) SFX.slice(1.1);
+      }
+
+      // --- Nedräkning till Julafton 2026 ---
+      function updateChristmasCountdown() {
+        const now = new Date();
+        const eveStart = new Date('2026-12-24T00:00:00+01:00');
+        const eveEnd = new Date('2026-12-24T23:59:59+01:00');
+        let text = '';
+        if (now < eveStart) {
+          const diff = eveStart - now;
+          const days = Math.floor(diff / 86400000);
+          const hrs = Math.floor((diff % 86400000) / 3600000);
+          const mins = Math.floor((diff % 3600000) / 60000);
+          text = days > 0
+            ? `${days} ${days === 1 ? 'dag' : 'dagar'}, ${hrs} tim kvar till julafton`
+            : `${hrs} tim, ${mins} min kvar till julafton!`;
+        } else if (now <= eveEnd) {
+          text = 'God Jul! Sista tävlingsdagen!';
+        } else {
+          text = 'God Jul! Tävlingen är avgjord.';
+        }
+        if (xmasCountdownMenu) xmasCountdownMenu.textContent = text;
+        if (xmasCountdownBoard) xmasCountdownBoard.textContent = text;
+      }
+
+      // --- Uppdatera molnstatus & rekord på startskärmen ---
+      function updateCloudBadges() {
+        const dotClass = cloudState.mode === 'cloud'
+          ? 'bg-emerald-400'
+          : 'bg-amber-400';
+        const html = `<span class="w-2 h-2 rounded-full ${dotClass}"></span><span>${escapeHtml(cloudState.statusText)}</span>`;
+        if (cloudStatusMenu) cloudStatusMenu.innerHTML = html;
+        if (cloudStatusBoard) cloudStatusBoard.innerHTML = html;
+      }
+
+      function updateMenuBests() {
+        const entries = getAllEntries();
+        const bestFor = (m) => {
+          const list = sortEntries(entries.filter(e => e.mode === m));
+          return list.length ? list[0].jars : 0;
+        };
+        bestArcadeMenu.textContent = `Rekord: ${bestFor('arcade')} burk`;
+        bestClassicMenu.textContent = `Rekord: ${bestFor('classic')} burk`;
+        bestZenMenu.textContent = `Rekord: ${bestFor('zen')} burk`;
+      }
+
+      // --- Rita Topplista ---
+      function renderLeaderboard() {
+        const all = sortEntries(getAllEntries());
+        const filtered = currentBoardFilter === 'all'
+          ? all
+          : all.filter(e => e.mode === currentBoardFilter);
+
+        lbFilters.forEach(btn => {
+          const active = btn.dataset.filter === currentBoardFilter;
+          btn.className = active
+            ? 'lb-filter flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-gradient-to-b from-yellow-300 to-amber-500 text-red-950 cursor-pointer whitespace-nowrap shadow'
+            : 'lb-filter flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-amber-100/80 cursor-pointer whitespace-nowrap hover:bg-white/10';
+        });
+
+        if (filtered.length === 0) {
+          leaderboardList.innerHTML = `<div class="text-center py-8 px-3 text-xs text-amber-200/80 italic">Inga resultat i detta läge ännu. Bli först att sätta julrekordet!</div>`;
+          return;
+        }
+
+        const myId = cloudState.uid || 'local-session';
+        leaderboardList.innerHTML = filtered.slice(0, 50).map((entry, idx) => {
+          const medal = idx === 0 ? '&#129351;' : idx === 1 ? '&#129352;' : idx === 2 ? '&#129353;' : `#${idx + 1}`;
+          const isLatest = entry.id === lastSavedEntryId;
+          const isMine = !entry.isSample && entry.ownerId === myId;
+          const isConfirming = pendingDeleteId === entry.id;
+          const dateLabel = entry.dateIso
+            ? new Date(entry.dateIso).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })
+            : '';
+          const modeLabel = (MODE_META[entry.mode] && MODE_META[entry.mode].label) || 'Tidspress';
+          const rowClass = isLatest
+            ? 'bg-gradient-to-r from-amber-500/35 to-orange-600/28 border-yellow-300 shadow-lg'
+            : idx === 0
+              ? 'podium-gold'
+              : idx === 1
+                ? 'podium-silver'
+                : idx === 2
+                  ? 'podium-bronze'
+                  : 'bg-black/32 border-amber-400/20';
+
+          return `
+            <div class="flex items-center justify-between gap-2 rounded-2xl border px-2.5 py-2 ${rowClass}">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-7 text-center font-display text-base shrink-0">${medal}</div>
+                <div class="min-w-0 leading-tight">
+                  <div class="font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(entry.name || 'Okänd kock')}</div>
+                  <div class="text-[10px] text-amber-200/80 truncate">${modeLabel}${dateLabel ? ' &bull; ' + dateLabel : ''}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right leading-tight">
+                  <div class="font-display text-sm sm:text-base text-yellow-300 tabular-nums">${formatJars(entry.jars)}</div>
+                  <div class="text-[9px] sm:text-[10px] text-orange-200/85 tabular-nums">${(entry.score || 0).toLocaleString('sv-SE')} p</div>
+                </div>
+                ${isMine ? `
+                  <button type="button" data-del-id="${escapeHtml(entry.id)}"
+                    class="del-entry-btn px-1.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer transition ${
+                      isConfirming
+                        ? 'bg-red-600 text-white border border-red-200'
+                        : 'bg-black/35 text-red-200/80 hover:bg-red-900/60 border border-red-400/25'
+                    }" title="Ta bort ditt resultat">
+                    ${isConfirming ? 'Säker?' : '&#128465;'}
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Koppla tvåklicks-radering (ersätter confirm())
+        leaderboardList.querySelectorAll('.del-entry-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.delId;
+            if (pendingDeleteId !== id) {
+              pendingDeleteId = id;
+              clearTimeout(pendingDeleteTimer);
+              pendingDeleteTimer = setTimeout(() => { pendingDeleteId = null; renderLeaderboard(); }, 3000);
+              renderLeaderboard();
+              return;
+            }
+            pendingDeleteId = null;
+            clearTimeout(pendingDeleteTimer);
+            if (cloudState.mode === 'cloud') {
+              try {
+                await cloudState.deleteEntry(id);
+                showToast('Resultat borttaget online.');
+              } catch (e) {
+                showToast('Kunde inte ta bort resultatet.');
+              }
+            } else {
+              localEntries = localEntries.filter(e => e.id !== id);
+              saveLocalEntries();
+              showToast('Resultat borttaget.');
+              renderLeaderboard();
+              updateMenuBests();
+            }
+          });
+        });
+      }
+
+      // =====================================================================
+      // SPELMOTOR — SKÄRBRÄDA, FYSIK, INGREDIENSER & EFFEKTER
+      // =====================================================================
+      let viewW = 1, viewH = 1, dpr = 1;
+      let boardRect = { x: 0, y: 0, w: 1, h: 1 };
+      let woodCache = null;
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.max(1, Math.floor(viewW * dpr));
+        canvas.height = Math.max(1, Math.floor(viewH * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const padX = Math.max(8, Math.min(28, viewW * 0.032));
+        const padY = Math.max(8, Math.min(24, viewH * 0.025));
+        boardRect = { x: padX, y: padY, w: viewW - padX * 2, h: viewH - padY * 2 };
+        buildWoodCache();
+        if (state.phase !== 'playing') render();
+      }
+
+      // Skapa cachad varm ek-skärbräda för 60 fps på mobilen
+      function buildWoodCache() {
+        const off = document.createElement('canvas');
+        off.width = Math.max(1, Math.floor(viewW));
+        off.height = Math.max(1, Math.floor(viewH));
+        const c = off.getContext('2d');
+
+        // Mörk köksbänk bakom brädan
+        const bgGrad = c.createRadialGradient(viewW * 0.5, viewH * 0.35, 30, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.78);
+        bgGrad.addColorStop(0, '#3a1a0c');
+        bgGrad.addColorStop(1, '#120602');
+        c.fillStyle = bgGrad;
+        c.fillRect(0, 0, viewW, viewH);
+
+        const { x: bx, y: by, w: bw, h: bh } = boardRect;
+
+        // Skugga under skärbrädan
+        c.save();
+        roundRectPath(c, bx + 4, by + 10, bw, bh, 26);
+        c.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        c.fill();
+        c.restore();
+
+        // Träplankor klippta till rundad skärbräda
+        c.save();
+        roundRectPath(c, bx, by, bw, bh, 24);
+        c.clip();
+
+        const plankCount = Math.max(6, Math.round(bh / 72));
+        const plankH = bh / plankCount;
+        const tones = ['#7d421e', '#6f3818', '#874823', '#663316', '#7b401c', '#723a1a'];
+
+        for (let i = 0; i < plankCount; i++) {
+          const py = by + i * plankH;
+          c.fillStyle = tones[i % tones.length];
+          c.fillRect(bx, py, bw, plankH + 1);
+
+          // Diskreta träådringar
+          c.strokeStyle = 'rgba(38, 16, 6, 0.22)';
+          c.lineWidth = 1.4;
+          for (let g = 0; g < 6; g++) {
+            const gy = py + (g + 0.5) * (plankH / 6);
+            c.beginPath();
+            c.moveTo(bx, gy);
+            c.bezierCurveTo(
+              bx + bw * 0.3, gy + Math.sin(i * 2 + g) * 5,
+              bx + bw * 0.7, gy - Math.cos(i + g * 1.4) * 5,
+              bx + bw, gy
+            );
+            c.stroke();
+          }
+
+          // Skarv mellan plankor
+          c.strokeStyle = 'rgba(20, 8, 3, 0.35)';
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.moveTo(bx, py);
+          c.lineTo(bx + bw, py);
+          c.stroke();
+        }
+
+        // Varm lampbelysning uppifrån mitten av skärbrädan
+        const lightGrad = c.createRadialGradient(viewW * 0.5, viewH * 0.42, 20, viewW * 0.5, viewH * 0.45, Math.max(bw, bh) * 0.65);
+        lightGrad.addColorStop(0, 'rgba(255, 220, 170, 0.16)');
+        lightGrad.addColorStop(0.65, 'rgba(255, 180, 100, 0.04)');
+        lightGrad.addColorStop(1, 'rgba(15, 5, 2, 0.48)');
+        c.fillStyle = lightGrad;
+        c.fillRect(bx, by, bw, bh);
+
+        // Diskreta skärmärken i mitten
+        c.strokeStyle = 'rgba(28, 12, 4, 0.14)';
+        c.lineWidth = 1.2;
+        const cx = viewW * 0.5;
+        const cy = viewH * 0.52;
+        [
+          [-95, -40, 20, -10], [-60, 15, 55, -22], [10, 48, 92, 12],
+          [-110, 52, -18, 22], [-30, -72, 68, -45], [35, -8, 118, 28]
+        ].forEach(([x1, y1, x2, y2]) => {
+          c.beginPath();
+          c.moveTo(cx + x1, cy + y1);
+          c.lineTo(cx + x2, cy + y2);
+          c.stroke();
+        });
+
+        // Diskret hänghål längst upp på brädan
+        const holeW = Math.min(72, bw * 0.18);
+        const holeH = 12;
+        roundRectPath(c, viewW * 0.5 - holeW / 2, by + 18, holeW, holeH, 99);
+        c.fillStyle = 'rgba(16, 6, 2, 0.65)';
+        c.fill();
+        c.strokeStyle = 'rgba(255, 215, 165, 0.15)';
+        c.lineWidth = 1.5;
+        c.stroke();
+
+        // Fasning / kantlinje
+        c.restore();
+        c.save();
+        roundRectPath(c, bx, by, bw, bh, 24);
+        c.lineWidth = 3;
+        c.strokeStyle = 'rgba(255, 205, 145, 0.2)';
+        c.stroke();
+        c.restore();
+
+        woodCache = off;
+      }
+
+      /**
+       * Ritar rundad rektangel kompatibelt med både nya och äldre mobilwebbläsare.
+       */
+      function roundRectPath(c, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rr, y);
+        c.arcTo(x + w, y, x + w, y + h, rr);
+        c.arcTo(x + w, y + h, x, y + h, rr);
+        c.arcTo(x, y + h, x, y, rr);
+        c.arcTo(x, y, x + w, y, rr);
+        c.closePath();
+      }
+
+      // --- Speltillstånd ---
+      const state = {
+        phase: 'menu', // 'menu' | 'playing' | 'paused' | 'ended'
+        mode: 'arcade',
+        score: 0,
+        jars: 0,
+        jarFill: 0, // 0..100
+        shu: 0,
+        batches: 0,
+        timeLeft: 60,
+        lastWholeSec: 60,
+        lives: 3,
+        bestCombo: 0,
+        superHeatTime: 0,
+        elapsed: 0,
+        spawnTimer: 0.5,
+        shakeTime: 0,
+        shakeMag: 0,
+        batchSet: new Set(),
+        counts: {}
+      };
+
+      let entities = [];
+      let halves = [];
+      let particles = [];
+      let stains = [];
+      let floatingTexts = [];
+      let embers = [];
+      let trail = [];
+      let slashFlashes = [];
+
+      // Pointer / svep-spårning
+      let pointerActive = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+      let swipeCombo = 0;
+      let swipeResetTimer = 0;
+      let activeBannerTimer = null;
+
+      function initEmbers() {
+        embers = [];
+        for (let i = 0; i < 18; i++) {
+          embers.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            r: 1.5 + Math.random() * 2.5,
+            vy: -16 - Math.random() * 26,
+            vx: (Math.random() - 0.5) * 14,
+            alpha: 0.25 + Math.random() * 0.45
+          });
+        }
+      }
+
+      function showCenterBanner(text) {
+        if (!batchBanner) return;
+        batchBanner.textContent = text;
+        batchBanner.classList.remove('hidden', 'banner-pop');
+        void batchBanner.offsetWidth;
+        batchBanner.classList.add('banner-pop');
+        clearTimeout(activeBannerTimer);
+        activeBannerTimer = setTimeout(() => batchBanner.classList.add('hidden'), 1300);
+      }
+
+      function renderBatchChecklist() {
+        batchChecklist.innerHTML = INGREDIENTS.map(item => {
+          const done = state.batchSet.has(item.id);
+          return `
+            <div class="flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full border text-[10px] sm:text-[11px] font-bold transition ${
+              done
+                ? 'bg-emerald-700/90 border-yellow-300 text-yellow-100 shadow-[0_0_8px_rgba(251,191,36,0.45)]'
+                : 'bg-black/45 border-amber-400/25 text-amber-200/70'
+            }">
+              <span class="leading-none">${item.icon}</span>
+              <span class="hidden sm:inline">${item.short}</span>
+              ${done ? '<span class="text-yellow-300 leading-none">&#10003;</span>' : ''}
+            </div>
+          `;
+        }).join('');
+        batchCountLabel.textContent = `${state.batchSet.size}/${INGREDIENTS.length} i satsen`;
+        if (batchProgressFill) {
+          batchProgressFill.style.width = `${(state.batchSet.size / INGREDIENTS.length) * 100}%`;
+        }
+      }
+
+      function updateHUD() {
+        hudJars.textContent = state.jars;
+        hudScore.textContent = `${state.score.toLocaleString('sv-SE')} poäng`;
+        hudShu.textContent = formatShuShort(state.shu);
+
+        const pct = Math.min(100, Math.max(0, Math.round(state.jarFill)));
+        const maxH = 50;
+        const h = (pct / 100) * maxH;
+        const y = 70 - h;
+        jarFillRect.setAttribute('y', y.toFixed(1));
+        jarFillRect.setAttribute('height', h.toFixed(1));
+        jarSurfaceOval.setAttribute('cy', y.toFixed(1));
+        jarPercentText.textContent = `${pct}%`;
+
+        if (state.superHeatTime > 0) {
+          superHeatBarWrap.classList.remove('hidden');
+          superHeatBarFill.style.width = `${Math.min(100, (state.superHeatTime / 5.5) * 100)}%`;
+        } else {
+          superHeatBarWrap.classList.add('hidden');
+        }
+
+        const meta = MODE_META[state.mode];
+        hudModePill.textContent = meta.label;
+        if (meta.duration > 0) {
+          const s = Math.max(0, Math.ceil(state.timeLeft));
+          hudTimerOrLives.textContent = `${s}s`;
+          hudTimerOrLives.className = s <= 10
+            ? 'font-display text-lg sm:text-xl text-red-400 leading-none tabular-nums whitespace-nowrap'
+            : 'font-display text-lg sm:text-xl text-white leading-none tabular-nums whitespace-nowrap';
+        } else {
+          hudTimerOrLives.textContent = '❤️'.repeat(Math.max(0, state.lives)) + '🖤'.repeat(Math.max(0, 3 - state.lives));
+          hudTimerOrLives.className = 'text-sm sm:text-base leading-none whitespace-nowrap';
+        }
+
+        if (swipeCombo >= 2) {
+          hudComboWrap.classList.remove('hidden');
+          hudComboText.textContent = `${swipeCombo}x kombo`;
+        } else {
+          hudComboWrap.classList.add('hidden');
+        }
+      }
+
+      // --- Skapa & kasta upp ingredienser / bonus / bomber ---
+      function pickIngredient() {
+        const total = INGREDIENTS.reduce((s, it) => s + it.weight, 0);
+        let r = Math.random() * total;
+        for (const it of INGREDIENTS) {
+          r -= it.weight;
+          if (r <= 0) return it;
+        }
+        return INGREDIENTS[0];
+      }
+
+      function spawnEntity(forcedKind = null) {
+        const meta = MODE_META[state.mode];
+        let kind = forcedKind;
+        let def = null;
+
+        if (!kind) {
+          const r = Math.random();
+          if (meta.bombs && state.superHeatTime <= 0 && r < Math.min(0.22, 0.10 + state.elapsed * 0.0014)) {
+            kind = 'bomb';
+          } else if (r > 0.965 && state.superHeatTime <= 0) {
+            kind = 'golden_habanero';
+          } else {
+            def = pickIngredient();
+            kind = def.id;
+          }
+        } else if (INGREDIENT_MAP[kind]) {
+          def = INGREDIENT_MAP[kind];
+        }
+
+        const radius = kind === 'bomb' ? 33 : kind === 'golden_habanero' ? 34 : (def ? def.radius : 30);
+        const margin = Math.max(46, radius + 24);
+        const x = margin + Math.random() * Math.max(40, viewW - margin * 2);
+        const y = viewH + radius + 12;
+
+        // Kasta mot mitten så ingredienser aldrig flyger utanför skärmkanten
+        const targetX = viewW * 0.25 + Math.random() * viewW * 0.5;
+        const flightTime = 1.4 + Math.random() * 0.45;
+        const gravity = 820;
+        const peakY = Math.max(95, viewH * (0.16 + Math.random() * 0.22));
+        const vy = -Math.sqrt(2 * gravity * (y - peakY));
+        const vx = Math.max(-240, Math.min(240, (targetX - x) / flightTime));
+
+        entities.push({
+          kind,
+          def,
+          x, y, vx, vy,
+          gravity,
+          radius,
+          angle: Math.random() * Math.PI * 2,
+          vAngle: (Math.random() - 0.5) * 4.5,
+          sliced: false,
+          hasEnteredView: false
+        });
+      }
+
+      function spawnWave() {
+        const diff = Math.min(1, state.elapsed / 55);
+        const count = state.superHeatTime > 0
+          ? 3 + Math.floor(Math.random() * 3)
+          : 2 + Math.floor(Math.random() * (1.8 + diff * 2.2));
+        for (let i = 0; i < count; i++) {
+          spawnEntity();
+        }
+      }
+
+      // --- Partiklar & stänk ---
+      function emitSplash(x, y, color, count = 14, kind = '') {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 85 + Math.random() * 240;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 60,
+            r: (kind === 'socker' || kind === 'salt_peppar') ? (2 + Math.random() * 2.2) : (3 + Math.random() * 4.5),
+            color: kind === 'salt_peppar' && Math.random() < 0.45 ? '#1c1917' : color,
+            square: kind === 'socker' || kind === 'salt_peppar',
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8
+          });
+        }
+        if (kind !== 'bomb' && stains.length < 28) {
+          stains.push({
+            x, y,
+            r: 14 + Math.random() * 18,
+            color,
+            alpha: 0.24
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color = '#fde047', size = 20) {
+        floatingTexts.push({ x, y, text, color, size, life: 1, vy: -75 });
+      }
+
+      function addJarFill(amount) {
+        state.jarFill += amount * (state.superHeatTime > 0 ? 1.55 : 1);
+        while (state.jarFill >= 100) {
+          state.jarFill -= 100;
+          state.jars += 1;
+          SFX.jarPop();
+          showCenterBanner(`+1 BURK! (${state.jars} klara)`);
+          state.shakeTime = 0.14;
+          state.shakeMag = 5;
+        }
+      }
+
+      function handleSlice(entity, cutAngle) {
+        entity.sliced = true;
+
+        // Skarp diagonal skärblixt
+        slashFlashes.push({
+          x: entity.x,
+          y: entity.y,
+          angle: cutAngle,
+          len: entity.radius * 2.9,
+          life: 1,
+          color: entity.kind === 'golden_habanero' || state.superHeatTime > 0 ? '#fde047' : '#fff7ed'
+        });
+
+        // Bomb!
+        if (entity.kind === 'bomb') {
+          SFX.bomb();
+          emitSplash(entity.x, entity.y, '#ef4444', 28, 'bomb');
+          emitSplash(entity.x, entity.y, '#fbbf24', 18, 'bomb');
+          state.shakeTime = 0.45;
+          state.shakeMag = 14;
+          swipeCombo = 0;
+
+          if (state.mode === 'classic') {
+            addFloatingText(entity.x, entity.y - 10, 'BOMB!', '#fca5a5', 30);
+            endGame('bomb');
+            return;
+          } else {
+            state.timeLeft = Math.max(0, state.timeLeft - 5);
+            state.jarFill = Math.max(0, state.jarFill - 20);
+            addFloatingText(entity.x, entity.y - 10, '-5s!', '#fca5a5', 28);
+            updateHUD();
+            return;
+          }
+        }
+
+        // Gyllene Habanero -> SUPERHETTA!
+        if (entity.kind === 'golden_habanero') {
+          SFX.golden();
+          state.superHeatTime = 5.5;
+          state.score += 75;
+          state.shu += 120000;
+          addJarFill(38);
+          emitSplash(entity.x, entity.y, '#fde047', 26, 'golden');
+          addFloatingText(entity.x, entity.y - 12, 'SUPERHETTA! 2x', '#fde047', 26);
+          showCenterBanner('SUPERHETTA! 2x POÄNG!');
+          state.shakeTime = 0.22;
+          state.shakeMag = 7;
+          updateHUD();
+          return;
+        }
+
+        // Vanlig ingrediens
+        const def = entity.def;
+        swipeCombo += 1;
+        swipeResetTimer = 0.55;
+        if (swipeCombo > state.bestCombo) state.bestCombo = swipeCombo;
+
+        const mult = state.superHeatTime > 0 ? 2 : 1;
+        const comboBonus = swipeCombo >= 3 ? swipeCombo * 4 : 0;
+        const gainedPts = (def.pts + comboBonus) * mult;
+        state.score += gainedPts;
+        state.shu += def.shu * mult;
+        state.counts[def.id] = (state.counts[def.id] || 0) + 1;
+
+        SFX.slice(0.92 + Math.min(0.6, swipeCombo * 0.06));
+        emitSplash(entity.x, entity.y, def.juice, 14, def.id);
+        addFloatingText(
+          entity.x,
+          entity.y - 10,
+          swipeCombo >= 3 ? `+${gainedPts} (${swipeCombo}x!)` : `+${gainedPts}`,
+          swipeCombo >= 3 ? '#fde047' : '#fff7ed',
+          swipeCombo >= 3 ? 23 : 19
+        );
+
+        // Dela i två flygande halvor
+        const perp = cutAngle + Math.PI / 2;
+        [-1, 1].forEach(side => {
+          halves.push({
+            kind: entity.kind,
+            def,
+            side,
+            x: entity.x + Math.cos(perp) * side * 8,
+            y: entity.y + Math.sin(perp) * side * 8,
+            vx: entity.vx + Math.cos(perp) * side * (110 + Math.random() * 60),
+            vy: entity.vy * 0.4 - 90 - Math.random() * 50,
+            angle: cutAngle,
+            vAngle: side * (3.5 + Math.random() * 3),
+            radius: entity.radius,
+            life: 1.15
+          });
+        });
+
+        addJarFill(def.fill + (swipeCombo >= 3 ? 4 : 0));
+
+        // Kontrollera om alla 8 ingredienser ingår i satsen -> +1 extra burk!
+        state.batchSet.add(def.id);
+        if (state.batchSet.size === INGREDIENTS.length) {
+          state.batches += 1;
+          state.jars += 1;
+          state.score += 100 * mult;
+          state.batchSet.clear();
+          SFX.batchFanfare();
+          showCenterBanner(`KOMPLETT SATS! +1 EXTRA BURK!`);
+          state.shakeTime = 0.25;
+          state.shakeMag = 8;
+        }
+        renderBatchChecklist();
+        updateHUD();
+      }
+
+      // Segment-cirkel kollision för snabba svep
+      function segHitsCircle(x1, y1, x2, y2, cx, cy, r) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        let t = 0;
+        if (lenSq > 0.0001) {
+          t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / lenSq));
+        }
+        const nx = x1 + t * dx;
+        const ny = y1 + t * dy;
+        const distSq = (cx - nx) * (cx - nx) + (cy - ny) * (cy - ny);
+        return distSq <= r * r;
+      }
+
+      function checkSliceSegment(x1, y1, x2, y2) {
+        const cutAngle = Math.atan2(y2 - y1, x2 - x1);
+        for (const e of entities) {
+          if (e.sliced) continue;
+          if (segHitsCircle(x1, y1, x2, y2, e.x, e.y, e.radius + 10)) {
+            handleSlice(e, cutAngle);
+            if (state.phase !== 'playing') return;
+          }
+        }
+      }
+
+      // =====================================================================
+      // RITA DE 8 INGREDIENSERNA, GYLLENE HABANERO & BOMB (100% vektor/canvas)
+      // =====================================================================
+      function drawEntityShape(c, kind, r, timeSec = 0) {
+        if (kind === 'paprika') {
+          // Fyllig röd paprika med tre lober & grön stjälk
+          c.fillStyle = '#dc2626';
+          c.strokeStyle = '#7f1d1d';
+          c.lineWidth = 2.5;
+          c.beginPath();
+          c.ellipse(-r * 0.34, 2, r * 0.45, r * 0.62, -0.1, 0, Math.PI * 2);
+          c.ellipse(r * 0.34, 2, r * 0.45, r * 0.62, 0.1, 0, Math.PI * 2);
+          c.ellipse(0, 4, r * 0.46, r * 0.68, 0, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+          // Glans
+          c.fillStyle = 'rgba(255,220,200,0.45)';
+          c.beginPath();
+          c.ellipse(-r * 0.28, -r * 0.18, r * 0.14, r * 0.34, -0.2, 0, Math.PI * 2);
+          c.fill();
+          // Grön stjälk (med roundRectPath för full mobilkompatibilitet)
+          c.fillStyle = '#15803d';
+          roundRectPath(c, -5, -r * 0.92, 10, r * 0.42, 4);
+          c.fill();
+          c.beginPath();
+          c.ellipse(0, -r * 0.56, r * 0.28, r * 0.14, 0, 0, Math.PI * 2);
+          c.fill();
+        } else if (kind === 'tomat') {
+          // Mogen saftig tomat med grön stjärnkrona
+          const grad = c.createRadialGradient(-r * 0.25, -r * 0.25, 4, 0, 0, r);
+          grad.addColorStop(0, '#f87171');
+          grad.addColorStop(0.55, '#dc2626');
+          grad.addColorStop(1, '#991b1b');
+          c.fillStyle = grad;
+          c.strokeStyle = '#7f1d1d';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.ellipse(0, 2, r * 0.94, r * 0.84, 0, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+          // Stjärnstjälk
+          c.fillStyle = '#16a34a';
+          c.beginPath();
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+            const x1 = Math.cos(a) * r * 0.46;
+            const y1 = -r * 0.62 + Math.sin(a) * r * 0.22;
+            const x2 = Math.cos(a + Math.PI / 5) * r * 0.16;
+            const y2 = -r * 0.62 + Math.sin(a + Math.PI / 5) * r * 0.1;
+            if (i === 0) c.moveTo(x1, y1); else c.lineTo(x1, y1);
+            c.lineTo(x2, y2);
+          }
+          c.closePath();
+          c.fill();
+          // Glans
+          c.fillStyle = 'rgba(255,240,235,0.45)';
+          c.beginPath();
+          c.ellipse(-r * 0.34, -r * 0.22, r * 0.22, r * 0.12, -0.5, 0, Math.PI * 2);
+          c.fill();
+        } else if (kind === 'ingefara') {
+          // Knölig ingefärsrot
+          c.fillStyle = '#c89d66';
+          c.strokeStyle = '#6b4721';
+          c.lineWidth = 2.4;
+          c.beginPath();
+          c.ellipse(0, 4, r * 0.82, r * 0.42, -0.15, 0, Math.PI * 2);
+          c.ellipse(-r * 0.42, -r * 0.22, r * 0.36, r * 0.44, -0.45, 0, Math.PI * 2);
+          c.ellipse(r * 0.36, -r * 0.26, r * 0.32, r * 0.38, 0.35, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+          // Ljusa ringlinjer
+          c.strokeStyle = 'rgba(92, 56, 20, 0.45)';
+          c.lineWidth = 1.6;
+          [-r * 0.3, 0, r * 0.28].forEach(ox => {
+            c.beginPath();
+            c.arc(ox, 4, r * 0.26, -0.8, 0.9);
+            c.stroke();
+          });
+        } else if (kind === 'vitlok') {
+          // Vitlök med toppig spets och klyftlinjer
+          c.fillStyle = '#f5f0e6';
+          c.strokeStyle = '#b4a595';
+          c.lineWidth = 2.2;
+          c.beginPath();
+          c.moveTo(0, -r * 1.05);
+          c.quadraticCurveTo(r * 0.28, -r * 0.45, r * 0.86, r * 0.12);
+          c.quadraticCurveTo(r * 0.88, r * 0.78, 0, r * 0.78);
+          c.quadraticCurveTo(-r * 0.88, r * 0.78, -r * 0.86, r * 0.12);
+          c.quadraticCurveTo(-r * 0.28, -r * 0.45, 0, -r * 1.05);
+          c.closePath();
+          c.fill();
+          c.stroke();
+          c.strokeStyle = 'rgba(168, 128, 150, 0.45)';
+          c.lineWidth = 1.6;
+          [-0.36, 0.36].forEach(f => {
+            c.beginPath();
+            c.moveTo(0, -r * 0.65);
+            c.quadraticCurveTo(r * f * 1.25, r * 0.1, r * f * 0.7, r * 0.74);
+            c.stroke();
+          });
+        } else if (kind === 'socker') {
+          // Vit-blå sockerpåse
+          c.fillStyle = '#f8fafc';
+          c.strokeStyle = '#94a3b8';
+          c.lineWidth = 2;
+          roundRectPath(c, -r * 0.72, -r * 0.85, r * 1.44, r * 1.7, 7);
+          c.fill();
+          c.stroke();
+          // Blått band upptill & diamant-emblem
+          c.fillStyle = '#1d4ed8';
+          c.fillRect(-r * 0.7, -r * 0.83, r * 1.4, r * 0.3);
+          c.beginPath();
+          c.moveTo(0, -r * 0.32);
+          c.lineTo(r * 0.36, 0);
+          c.lineTo(0, r * 0.32);
+          c.lineTo(-r * 0.36, 0);
+          c.closePath();
+          c.fillStyle = '#2563eb';
+          c.fill();
+          c.fillStyle = '#1e3a8a';
+          c.font = `bold ${Math.round(r * 0.3)}px Fredoka, sans-serif`;
+          c.textAlign = 'center';
+          c.fillText('SOCKER', 0, r * 0.62);
+        } else if (kind === 'habanero' || kind === 'golden_habanero') {
+          const isGold = kind === 'golden_habanero';
+          if (isGold) {
+            const aura = c.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 1.45 + Math.sin(timeSec * 8) * 5);
+            aura.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+            aura.addColorStop(0.55, 'rgba(251, 191, 36, 0.4)');
+            aura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            c.fillStyle = aura;
+            c.beginPath();
+            c.arc(0, 0, r * 1.5, 0, Math.PI * 2);
+            c.fill();
+          }
+          const grad = c.createRadialGradient(-r * 0.2, -r * 0.2, 4, 0, 4, r);
+          if (isGold) {
+            grad.addColorStop(0, '#fef9c3');
+            grad.addColorStop(0.5, '#facc15');
+            grad.addColorStop(1, '#b45309');
+          } else {
+            grad.addColorStop(0, '#fb923c');
+            grad.addColorStop(0.55, '#ea580c');
+            grad.addColorStop(1, '#9a3412');
+          }
+          c.fillStyle = grad;
+          c.strokeStyle = isGold ? '#78350f' : '#7c2d12';
+          c.lineWidth = 2.4;
+          c.beginPath();
+          c.moveTo(0, -r * 0.46);
+          c.bezierCurveTo(r * 0.95, -r * 0.42, r * 0.85, r * 0.55, 0, r * 0.92);
+          c.bezierCurveTo(-r * 0.85, r * 0.55, -r * 0.95, -r * 0.42, 0, -r * 0.46);
+          c.fill();
+          c.stroke();
+          // Glans
+          c.fillStyle = 'rgba(255,250,225,0.52)';
+          c.beginPath();
+          c.ellipse(-r * 0.28, -r * 0.05, r * 0.14, r * 0.34, -0.25, 0, Math.PI * 2);
+          c.fill();
+          // Böjd stjälk
+          c.strokeStyle = '#15803d';
+          c.lineWidth = 5;
+          c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(0, -r * 0.44);
+          c.quadraticCurveTo(r * 0.1, -r * 0.88, r * 0.35, -r * 0.92);
+          c.stroke();
+        } else if (kind === 'salt_peppar') {
+          // Tvåfackad ljus kryddburk (lätt att skilja från den mörka bomben)
+          c.save();
+          roundRectPath(c, -r * 0.66, -r * 0.6, r * 1.32, r * 1.48, 8);
+          c.fillStyle = '#e2e8f0';
+          c.fill();
+          c.clip();
+          // Vänster fack: vitt salt
+          c.fillStyle = '#f8fafc';
+          c.fillRect(-r * 0.66, -r * 0.2, r * 0.66, r * 1.1);
+          // Höger fack: svartpeppar-korn
+          c.fillStyle = '#9ca3af';
+          c.fillRect(0, -r * 0.2, r * 0.66, r * 1.1);
+          c.fillStyle = '#1f2937';
+          for (let i = 0; i < 16; i++) {
+            c.beginPath();
+            c.arc(r * 0.08 + (i % 4) * r * 0.14, -r * 0.1 + Math.floor(i / 4) * r * 0.22, 2.2, 0, Math.PI * 2);
+            c.fill();
+          }
+          c.restore();
+          roundRectPath(c, -r * 0.66, -r * 0.6, r * 1.32, r * 1.48, 8);
+          c.strokeStyle = '#64748b';
+          c.lineWidth = 2;
+          c.stroke();
+          // Metallock upptill
+          roundRectPath(c, -r * 0.56, -r * 0.92, r * 1.12, r * 0.38, 6);
+          c.fillStyle = '#cbd5e1';
+          c.fill();
+          c.strokeStyle = '#475569';
+          c.stroke();
+        } else if (kind === 'vinager') {
+          // Bärnstensgul vinägerflaska
+          c.fillStyle = '#d97706';
+          c.strokeStyle = '#78350f';
+          c.lineWidth = 2.2;
+          // Kropp + smal hals
+          c.beginPath();
+          c.moveTo(-r * 0.25, -r * 0.95);
+          c.lineTo(r * 0.25, -r * 0.95);
+          c.lineTo(r * 0.28, -r * 0.32);
+          c.quadraticCurveTo(r * 0.66, -r * 0.12, r * 0.62, r * 0.85);
+          c.lineTo(-r * 0.62, r * 0.85);
+          c.quadraticCurveTo(-r * 0.66, -r * 0.12, -r * 0.28, -r * 0.32);
+          c.closePath();
+          c.fill();
+          c.stroke();
+          // Ljus kork
+          c.fillStyle = '#fde68a';
+          c.fillRect(-r * 0.26, -r * 1.04, r * 0.52, r * 0.24);
+          // Liten vit etikett
+          c.fillStyle = '#fef3c7';
+          roundRectPath(c, -r * 0.48, r * 0.06, r * 0.96, r * 0.48, 4);
+          c.fill();
+          c.fillStyle = '#92400e';
+          c.font = `bold ${Math.round(r * 0.25)}px Fredoka, sans-serif`;
+          c.textAlign = 'center';
+          c.fillText('VINÄGER', 0, r * 0.38);
+          // Glans
+          c.fillStyle = 'rgba(255,248,210,0.45)';
+          c.fillRect(-r * 0.42, -r * 0.1, r * 0.14, r * 0.72);
+        } else if (kind === 'bomb') {
+          // Tydlig svart gjutjärnsbomb med orange varningsring & gnistrande stubin
+          const grad = c.createRadialGradient(-r * 0.28, -r * 0.28, 4, 0, 0, r);
+          grad.addColorStop(0, '#52525b');
+          grad.addColorStop(0.55, '#18181b');
+          grad.addColorStop(1, '#09090b');
+          c.fillStyle = grad;
+          c.strokeStyle = '#ef4444';
+          c.lineWidth = 3;
+          c.beginPath();
+          c.arc(0, 4, r * 0.84, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+          // Stubin
+          c.strokeStyle = '#d6d3d1';
+          c.lineWidth = 4;
+          c.beginPath();
+          c.moveTo(0, -r * 0.78);
+          c.quadraticCurveTo(r * 0.35, -r * 1.05, r * 0.56, -r * 0.92);
+          c.stroke();
+          // Gnista
+          const spark = 6 + Math.sin(timeSec * 24) * 3;
+          c.fillStyle = '#fde047';
+          c.beginPath();
+          c.arc(r * 0.56, -r * 0.92, spark, 0, Math.PI * 2);
+          c.fill();
+          // Kryss / varning
+          c.strokeStyle = '#f87171';
+          c.lineWidth = 4;
+          c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(-r * 0.28, -r * 0.18);
+          c.lineTo(r * 0.28, r * 0.34);
+          c.moveTo(r * 0.28, -r * 0.18);
+          c.lineTo(-r * 0.28, r * 0.34);
+          c.stroke();
+        }
+      }
+
+      // --- Huvudrender ---
+      function render() {
+        const nowSec = performance.now() * 0.001;
+        ctx.save();
+
+        // Skärmskakning
+        if (state.shakeTime > 0) {
+          const sx = (Math.random() - 0.5) * state.shakeMag * 2;
+          const sy = (Math.random() - 0.5) * state.shakeMag * 2;
+          ctx.translate(sx, sy);
+        }
+
+        // Cachad träskärbräda
+        if (woodCache) {
+          ctx.drawImage(woodCache, 0, 0);
+        } else {
+          ctx.fillStyle = '#3d1c0c';
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+
+        // Varm julslinga-bokeh längs skärbrädans överkant
+        const { x: bx, y: by, w: bw } = boardRect;
+        const pulse = 0.5 + 0.5 * Math.sin(nowSec * 2.2);
+        const dotCount = Math.max(6, Math.floor(bw / 68));
+        for (let i = 0; i < dotCount; i++) {
+          const lx = bx + 28 + (i / Math.max(1, dotCount - 1)) * (bw - 56);
+          const ly = by + 10 + Math.sin(i * 1.1) * 3;
+          const color = i % 3 === 0 ? '253, 224, 71' : i % 3 === 1 ? '248, 113, 113' : '74, 222, 128';
+          const alpha = 0.12 + 0.1 * ((i % 2 === 0 ? pulse : 1 - pulse));
+          ctx.fillStyle = `rgba(${color}, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Såsstänk på brädan
+        for (const s of stains) {
+          ctx.save();
+          ctx.globalAlpha = s.alpha;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Stämningsskapande glödgnistor i bakgrunden
+        for (const em of embers) {
+          ctx.save();
+          ctx.globalAlpha = em.alpha;
+          ctx.fillStyle = state.superHeatTime > 0 ? '#fde047' : '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(em.x, em.y, em.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Skurna halvor
+        for (const h of halves) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, h.life));
+          ctx.translate(h.x, h.y);
+          ctx.rotate(h.angle);
+          ctx.beginPath();
+          if (h.side < 0) ctx.rect(-h.radius * 1.6, -h.radius * 1.6, h.radius * 3.2, h.radius * 1.6);
+          else ctx.rect(-h.radius * 1.6, 0, h.radius * 3.2, h.radius * 1.6);
+          ctx.clip();
+          drawEntityShape(ctx, h.kind, h.radius, nowSec);
+          ctx.restore();
+        }
+
+        // Hela ingredienser & bomber
+        for (const e of entities) {
+          if (e.sliced) continue;
+          ctx.save();
+          // Mjuk skugga mot brädan
+          ctx.fillStyle = 'rgba(0,0,0,0.32)';
+          ctx.beginPath();
+          ctx.ellipse(e.x + 6, e.y + 12, e.radius * 0.85, e.radius * 0.48, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.translate(e.x, e.y);
+          ctx.rotate(e.angle);
+          drawEntityShape(ctx, e.kind, e.radius, nowSec);
+          ctx.restore();
+        }
+
+        // Partiklar
+        for (const p of particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          if (p.square) {
+            ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Klingspår / Eldklinga
+        if (trail.length > 1) {
+          for (let i = 1; i < trail.length; i++) {
+            const p0 = trail[i - 1];
+            const p1 = trail[i];
+            const w = Math.max(1.5, p1.life * 15);
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineWidth = w;
+            ctx.strokeStyle = state.superHeatTime > 0
+              ? `rgba(251, 146, 60, ${p1.life * 0.92})`
+              : `rgba(251, 191, 36, ${p1.life * 0.42})`;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+
+            ctx.lineWidth = w * 0.56;
+            ctx.strokeStyle = state.superHeatTime > 0
+              ? `rgba(254, 240, 138, ${p1.life})`
+              : `rgba(255, 247, 237, ${p1.life * 0.92})`;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+
+            ctx.lineWidth = w * 0.25;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${p1.life})`;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Snittblixtar
+        for (const f of slashFlashes) {
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.angle);
+          ctx.globalAlpha = Math.max(0, f.life);
+          const half = f.len * 0.5 * (1.25 - f.life * 0.25);
+          const g = ctx.createLinearGradient(-half, 0, half, 0);
+          g.addColorStop(0, 'rgba(255,255,255,0)');
+          g.addColorStop(0.5, f.color);
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.strokeStyle = g;
+          ctx.lineWidth = 2 + f.life * 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-half, 0);
+          ctx.lineTo(half, 0);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Flytande texter
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
+          ctx.font = `700 ${ft.size}px Fredoka, Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(28, 10, 4, 0.85)';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // --- Uppdateringsloop ---
+      function update(dt) {
+        // Stämningsgnistor rör sig alltid
+        for (const em of embers) {
+          em.y += em.vy * dt;
+          em.x += em.vx * dt;
+          if (em.y < -10) { em.y = viewH + 10; em.x = Math.random() * viewW; }
+          if (em.x < -10) em.x = viewW + 10;
+          if (em.x > viewW + 10) em.x = -10;
+        }
+
+        // Klingspår & blixtar
+        for (let i = trail.length - 1; i >= 0; i--) {
+          trail[i].life -= dt * 4.8;
+          if (trail[i].life <= 0) trail.splice(i, 1);
+        }
+        for (let i = slashFlashes.length - 1; i >= 0; i--) {
+          slashFlashes[i].life -= dt * 6.5;
+          if (slashFlashes[i].life <= 0) slashFlashes.splice(i, 1);
+        }
+        if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+
+        if (state.phase === 'paused') return;
+
+        // Såsstänk bleknar sakta
+        for (let i = stains.length - 1; i >= 0; i--) {
+          stains[i].alpha -= dt * 0.025;
+          if (stains[i].alpha <= 0) stains.splice(i, 1);
+        }
+
+        // Partiklar & halvor
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          p.vy += 420 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = halves.length - 1; i >= 0; i--) {
+          const h = halves[i];
+          h.life -= dt * 0.9;
+          h.vy += 760 * dt;
+          h.x += h.vx * dt;
+          h.y += h.vy * dt;
+          h.angle += h.vAngle * dt;
+          if (h.life <= 0 || h.y > viewH + 120) halves.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.life -= dt * 1.15;
+          ft.y += ft.vy * dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        if (state.phase !== 'playing') return;
+
+        state.elapsed += dt;
+
+        if (swipeResetTimer > 0) {
+          swipeResetTimer -= dt;
+          if (swipeResetTimer <= 0) {
+            swipeCombo = 0;
+            updateHUD();
+          }
+        }
+
+        if (state.superHeatTime > 0) {
+          state.superHeatTime = Math.max(0, state.superHeatTime - dt);
+        }
+
+        const meta = MODE_META[state.mode];
+        if (meta.duration > 0) {
+          state.timeLeft -= dt;
+          const whole = Math.ceil(state.timeLeft);
+          if (whole < state.lastWholeSec && whole <= 5 && whole > 0) SFX.tick();
+          state.lastWholeSec = whole;
+          if (state.timeLeft <= 0) {
+            state.timeLeft = 0;
+            endGame('time');
+            return;
+          }
+        }
+
+        // Våg-spawner
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          spawnWave();
+          const baseDelay = state.superHeatTime > 0 ? 1.0 : Math.max(1.05, 2.0 - state.elapsed * 0.015);
+          state.spawnTimer = baseDelay + Math.random() * 0.45;
+        }
+
+        // Uppdatera kastade objekt
+        for (let i = entities.length - 1; i >= 0; i--) {
+          const e = entities[i];
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          e.vy += e.gravity * dt;
+          e.angle += e.vAngle * dt;
+          if (e.y < viewH - e.radius) e.hasEnteredView = true;
+
+          if (e.sliced) {
+            entities.splice(i, 1);
+            continue;
+          }
+          if (e.hasEnteredView && e.y > viewH + e.radius + 40) {
+            if (state.mode === 'classic' && e.kind !== 'bomb' && e.kind !== 'golden_habanero') {
+              state.lives -= 1;
+              if (state.lives <= 0) {
+                entities.splice(i, 1);
+                endGame('lives');
+                return;
+              }
+            }
+            entities.splice(i, 1);
+          }
+        }
+
+        updateHUD();
+      }
+
+      // --- Start, Paus & Avslut ---
+      function startGame(mode = currentMode) {
+        ensureAudio();
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+        const savedName = playerNameInput.value.trim();
+        if (savedName) safeSetItem(STORAGE_KEY_NAME, savedName);
+
+        currentMode = mode;
+        const meta = MODE_META[mode];
+        state.phase = 'playing';
+        state.mode = mode;
+        state.score = 0;
+        state.jars = 0;
+        state.jarFill = 0;
+        state.shu = 0;
+        state.batches = 0;
+        state.timeLeft = meta.duration || 0;
+        state.lastWholeSec = meta.duration || 0;
+        state.lives = meta.lives || 3;
+        state.bestCombo = 0;
+        state.superHeatTime = 0;
+        state.elapsed = 0;
+        state.spawnTimer = 0.25;
+        state.shakeTime = 0;
+        state.batchSet = new Set();
+        state.counts = {};
+        INGREDIENTS.forEach(it => { state.counts[it.id] = 0; });
+
+        entities = [];
+        halves = [];
+        particles = [];
+        stains = [];
+        floatingTexts = [];
+        trail = [];
+        slashFlashes = [];
+        swipeCombo = 0;
+        pointerActive = false;
+
+        menuScreen.classList.add('hidden');
+        pauseScreen.classList.add('hidden');
+        endScreen.classList.add('hidden');
+        scoreboardScreen.classList.add('hidden');
+        hud.classList.remove('hidden');
+
+        renderBatchChecklist();
+        updateHUD();
+        spawnWave();
+      }
+
+      function pauseGame() {
+        if (state.phase !== 'playing') return;
+        state.phase = 'paused';
+        pauseScreen.classList.remove('hidden');
+      }
+
+      function resumeGame() {
+        if (state.phase !== 'paused') return;
+        state.phase = 'playing';
+        pauseScreen.classList.add('hidden');
+        lastFrameTime = performance.now();
+      }
+
+      async function endGame(reason = 'time') {
+        state.phase = 'ended';
+        hud.classList.add('hidden');
+        pauseScreen.classList.add('hidden');
+
+        if (reason === 'bomb') {
+          endReasonBadge.textContent = 'AJ! DU SKAR EN BOMB!';
+          endReasonBadge.className = 'inline-block px-3 py-0.5 rounded-full bg-red-900/80 border border-red-400/70 text-red-100 text-[10px] font-extrabold uppercase tracking-wider mb-1 shadow';
+          endTitle.textContent = 'SÅSEN EXPLODERADE!';
+        } else if (reason === 'lives') {
+          endReasonBadge.textContent = 'ALLA 3 LIV SLUT!';
+          endReasonBadge.className = 'inline-block px-3 py-0.5 rounded-full bg-amber-900/80 border border-amber-400/70 text-amber-100 text-[10px] font-extrabold uppercase tracking-wider mb-1 shadow';
+          endTitle.textContent = 'BURKNINGEN KLAR!';
+        } else {
+          endReasonBadge.textContent = 'TIDEN ÄR UTE — BRA JOBBAT!';
+          endReasonBadge.className = 'inline-block px-3 py-0.5 rounded-full bg-emerald-700/60 border border-emerald-300/65 text-emerald-100 text-[10px] font-extrabold uppercase tracking-wider mb-1 shadow';
+          endTitle.textContent = 'SÅSEN ÄR BURKAD!';
+          SFX.batchFanfare();
+        }
+
+        const name = (playerNameInput.value.trim() || safeGetItem(STORAGE_KEY_NAME) || 'Hemlig kock').slice(0, 18);
+        const existingMode = sortEntries(getAllEntries().filter(e => e.mode === state.mode));
+        const prevLeader = existingMode.length ? existingMode[0].jars : 0;
+
+        const entry = {
+          id: 'r-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+          name,
+          mode: state.mode,
+          jars: state.jars,
+          score: state.score,
+          shu: Math.round(state.shu),
+          batches: state.batches,
+          bestCombo: state.bestCombo,
+          dateIso: new Date().toISOString(),
+          ownerId: cloudState.uid || 'local-session'
+        };
+        lastSavedEntryId = entry.id;
+
+        if (cloudState.mode === 'cloud') {
+          saveStatusText.textContent = 'Sparar online...';
+          try {
+            const savedId = await cloudState.saveScore(entry);
+            if (savedId) lastSavedEntryId = savedId;
+            saveStatusText.textContent = 'Sparad i den delade online-topplistan!';
+          } catch (e) {
+            saveStatusText.textContent = 'Kunde inte spara online (sparas lokalt).';
+            localEntries.push(entry);
+            saveLocalEntries();
+          }
+        } else {
+          localEntries.push(entry);
+          const ok = saveLocalEntries();
+          saveStatusText.textContent = ok
+            ? 'Sparad lokalt på denna enhet (koppla Firebase för delad lista).'
+            : 'Sparad i denna session (ingen lokal lagring tillgänglig).';
+        }
+
+        const updatedMode = sortEntries(getAllEntries().filter(e => e.mode === state.mode));
+        const rankIdx = Math.max(0, updatedMode.findIndex(e => e.id === lastSavedEntryId));
+
+        if (state.jars > prevLeader && state.jars > 0) {
+          newRecordBadge.innerHTML = '&#11088; NYTT ALL-TIME REKORD!';
+          newRecordBadge.classList.remove('hidden');
+        } else {
+          newRecordBadge.classList.add('hidden');
+        }
+
+        finalJars.textContent = state.jars;
+        finalRank.textContent = `#${rankIdx + 1}`;
+        finalBestText.textContent = `Rekord: ${formatJars(Math.max(prevLeader, state.jars))}`;
+        finalShu.textContent = formatShuShort(state.shu);
+        finalShu.title = formatShu(state.shu);
+        finalCombo.textContent = `Bästa kombo: ${state.bestCombo}x`;
+        finalSubScore.textContent = `${state.score.toLocaleString('sv-SE')} poäng • ${state.batches} ${state.batches === 1 ? 'sats' : 'satser'}`;
+        finalFlavorTitle.textContent = `"${getFlavorRating(state.shu)}"`;
+        endNameInput.value = name;
+
+        recipeBreakdown.innerHTML = INGREDIENTS.map(item => {
+          const n = state.counts[item.id] || 0;
+          return `
+            <div class="recipe-chip ${n > 0 ? 'has-items' : 'opacity-45'}">
+              <div class="flex items-center gap-1 leading-none">
+                <span class="text-sm leading-none">${item.icon}</span>
+                <span class="font-display text-xs text-amber-100 tabular-nums">${n}</span>
+              </div>
+              <span class="text-[8px] font-bold uppercase tracking-wide text-amber-200/80 mt-0.5 truncate max-w-full">${item.short}</span>
+            </div>
+          `;
+        }).join('');
+
+        updateMenuBests();
+        endScreen.classList.remove('hidden');
+      }
+
+      // --- Pointer / Touch-hantering ---
+      function getCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        const pt = e.touches && e.touches[0] ? e.touches[0] : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e);
+        return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+      }
+
+      function onCutStart(e) {
+        if (state.phase !== 'playing') return;
+        e.preventDefault();
+        ensureAudio();
+        pointerActive = true;
+        const pos = getCoords(e);
+        lastPointerX = pos.x;
+        lastPointerY = pos.y;
+        trail.push({ x: pos.x, y: pos.y, life: 1 });
+      }
+
+      function onCutMove(e) {
+        if (!pointerActive || state.phase !== 'playing') return;
+        e.preventDefault();
+        const pos = getCoords(e);
+        trail.push({ x: pos.x, y: pos.y, life: 1 });
+        if (Math.random() < (state.superHeatTime > 0 ? 0.85 : 0.32) && particles.length < 180) {
+          particles.push({
+            x: pos.x, y: pos.y,
+            vx: (Math.random() - 0.5) * 95,
+            vy: (Math.random() - 0.5) * 95 - 20,
+            r: state.superHeatTime > 0 ? 2.6 + Math.random() * 2.2 : 1.5 + Math.random() * 1.4,
+            color: state.superHeatTime > 0 ? (Math.random() < 0.5 ? '#fde047' : '#fb923c') : '#fef3c7',
+            life: 0.22 + Math.random() * 0.16,
+            maxLife: 0.38
+          });
+        }
+        checkSliceSegment(lastPointerX, lastPointerY, pos.x, pos.y);
+        lastPointerX = pos.x;
+        lastPointerY = pos.y;
+      }
+
+      function onCutEnd() {
+        pointerActive = false;
+      }
+
+      if (window.PointerEvent) {
+        canvas.addEventListener('pointerdown', onCutStart, { passive: false });
+        canvas.addEventListener('pointermove', onCutMove, { passive: false });
+        window.addEventListener('pointerup', onCutEnd);
+        window.addEventListener('pointercancel', onCutEnd);
+      } else {
+        canvas.addEventListener('mousedown', onCutStart);
+        canvas.addEventListener('mousemove', onCutMove);
+        window.addEventListener('mouseup', onCutEnd);
+        canvas.addEventListener('touchstart', onCutStart, { passive: false });
+        canvas.addEventListener('touchmove', onCutMove, { passive: false });
+        window.addEventListener('touchend', onCutEnd);
+      }
+
+      // --- Knapplyssnare ---
+      modeCards.forEach(card => {
+        card.addEventListener('click', () => {
+          currentMode = card.dataset.mode || 'arcade';
+          modeCards.forEach(c => c.classList.toggle('active', c === card));
+          SFX.slice(1.1);
+        });
+      });
+
+      startGameBtn.addEventListener('click', () => startGame(currentMode));
+      playAgainBtn.addEventListener('click', () => startGame(currentMode));
+      restartFromPauseBtn.addEventListener('click', () => startGame(currentMode));
+      pauseBtn.addEventListener('click', pauseGame);
+      resumeBtn.addEventListener('click', resumeGame);
+      soundBtn.addEventListener('click', toggleSound);
+      menuSoundBtn.addEventListener('click', toggleSound);
+
+      pauseMenuBtn.addEventListener('click', () => {
+        state.phase = 'menu';
+        pauseScreen.classList.add('hidden');
+        hud.classList.add('hidden');
+        menuScreen.classList.remove('hidden');
+        updateMenuBests();
+      });
+
+      endMenuBtn.addEventListener('click', () => {
+        state.phase = 'menu';
+        endScreen.classList.add('hidden');
+        menuScreen.classList.remove('hidden');
+        updateMenuBests();
+      });
+
+      function openScoreboard(filterMode = null) {
+        if (filterMode) currentBoardFilter = filterMode;
+        scoreboardScreen.classList.remove('hidden');
+        renderLeaderboard();
+      }
+
+      openScoreboardBtn.addEventListener('click', () => openScoreboard('all'));
+      endScoreboardBtn.addEventListener('click', () => openScoreboard(state.mode));
+      closeScoreboardBtn.addEventListener('click', () => scoreboardScreen.classList.add('hidden'));
+
+      lbFilters.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentBoardFilter = btn.dataset.filter || 'all';
+          renderLeaderboard();
+        });
+      });
+
+      saveNameBtn.addEventListener('click', async () => {
+        const clean = endNameInput.value.trim().slice(0, 18);
+        if (!clean) {
+          showToast('Skriv in ett namn först!');
+          return;
+        }
+        playerNameInput.value = clean;
+        safeSetItem(STORAGE_KEY_NAME, clean);
+        if (lastSavedEntryId) {
+          if (cloudState.mode === 'cloud') {
+            try {
+              await cloudState.updateEntryName(lastSavedEntryId, clean);
+              showToast('Namnet uppdaterat online!');
+            } catch (e) {
+              showToast('Kunde inte uppdatera namnet online.');
+            }
+          } else {
+            const found = localEntries.find(e => e.id === lastSavedEntryId);
+            if (found) {
+              found.name = clean;
+              saveLocalEntries();
+            }
+            showToast('Namnet sparat!');
+          }
+        }
+      });
+
+      copyResultBtn.addEventListener('click', () => {
+        const name = endNameInput.value.trim() || 'Jag';
+        const txt = `Mats Heta Sås - Jultävling!\n${name}: ${formatJars(state.jars)} (${state.score.toLocaleString('sv-SE')} poäng, ${formatShuShort(state.shu)}, bästa kombo ${state.bestCombo}x) i ${MODE_META[state.mode].label}!`;
+        copyTextSafe(txt);
+      });
+
+      copyBoardBtn.addEventListener('click', () => {
+        const list = sortEntries(currentBoardFilter === 'all' ? getAllEntries() : getAllEntries().filter(e => e.mode === currentBoardFilter)).slice(0, 15);
+        if (!list.length) {
+          showToast('Topplistan är tom ännu.');
+          return;
+        }
+        const lines = ['Mats Heta Sås - Jultopplistan 2026:'];
+        list.forEach((e, i) => {
+          lines.push(`${i + 1}. ${e.name} — ${formatJars(e.jars)} (${(e.score || 0).toLocaleString('sv-SE')} p)`);
+        });
+        copyTextSafe(lines.join('\n'));
+      });
+
+      exportBoardBtn.addEventListener('click', () => {
+        try {
+          const blob = new Blob([JSON.stringify(sortEntries(getAllEntries()), null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `mats-heta-sas-topplista-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Säkerhetskopia nedladdad!');
+        } catch (e) {
+          showToast('Kunde inte exportera filen.');
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+          if (e.key === 'Enter' && document.activeElement === playerNameInput) {
+            startGame(currentMode);
+          } else if (e.key === 'Enter' && document.activeElement === endNameInput) {
+            saveNameBtn.click();
+          }
+          return;
+        }
+        if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+          if (!scoreboardScreen.classList.contains('hidden')) {
+            scoreboardScreen.classList.add('hidden');
+          } else if (state.phase === 'playing') {
+            pauseGame();
+          } else if (state.phase === 'paused') {
+            resumeGame();
+          }
+        }
+      });
+
+      window.addEventListener('mats-cloud-update', (ev) => {
+        if (ev.detail) {
+          cloudState = ev.detail;
+          updateCloudBadges();
+          updateMenuBests();
+          if (!scoreboardScreen.classList.contains('hidden')) renderLeaderboard();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // --- Huvudloop ---
+      let lastFrameTime = performance.now();
+      let loopStarted = false;
+
+      function animate(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(animate);
+      }
+
+      function initGame() {
+        const savedName = safeGetItem(STORAGE_KEY_NAME, '');
+        if (savedName) playerNameInput.value = savedName;
+        updateSoundUI();
+        updateCloudBadges();
+        updateMenuBests();
+        updateChristmasCountdown();
+        setInterval(updateChristmasCountdown, 30000);
+
+        resizeCanvas();
+        initEmbers();
+        render();
+
+        if (!loopStarted) {
+          loopStarted = true;
+          lastFrameTime = performance.now();
+          requestAnimationFrame(animate);
+        }
+      }
+
+      if (document.readyState === 'complete') {
+        initGame();
+      } else {
+        window.addEventListener('load', initGame);
+      }
+    })();
+  </script>
+</body>
+</html>
