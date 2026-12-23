@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mats Heta Sås - Jultävling</title>
+  <title>Mats Heta Sås - Nyårstävling</title>
 
   <!-- Google Fonts (icke-blockerande stilrena typsnitt med stöd för Å, Ä, Ö) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -557,11 +557,11 @@
         <span class="fairy-bulb grn"></span>
       </div>
 
-      <!-- Jultävlings-banderoll med live nedräkning till Julafton -->
+      <!-- Nyårstävlings-banderoll med live nedräkning till Nyårsafton -->
       <div class="xmas-ribbon rounded-2xl px-3 py-1.5 mb-2 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2">
-        <span class="font-display text-[10px] sm:text-xs text-yellow-200 tracking-wider uppercase whitespace-nowrap">&#127876; Jultävlingen 2026</span>
+        <span class="font-display text-[10px] sm:text-xs text-yellow-200 tracking-wider uppercase whitespace-nowrap">&#127878; Nyårstävlingen 2026</span>
         <span class="hidden sm:inline text-yellow-300/60">&bull;</span>
-        <span id="xmasCountdownMenu" class="font-rounded font-bold text-xs sm:text-sm text-white tabular-nums">Räknar ner till julafton...</span>
+        <span id="xmasCountdownMenu" class="font-rounded font-bold text-xs sm:text-sm text-white tabular-nums">Räknar ner till nyårsafton...</span>
       </div>
 
       <!-- Status för delad online-topplista -->
@@ -695,6 +695,7 @@
           <span class="px-1.5 py-0.5 rounded-full bg-black/35 border border-amber-400/20">&#129524; Vinäger</span>
         </div>
         <p class="text-[10px] text-amber-200/70 mt-1.5">Svep med fingret eller håll ner musknappen &bull; P = Pausa</p>
+        <p class="text-[9px] text-amber-300/50 mt-1 font-medium tracking-wide">Skapat av Marcel Khouri</p>
       </div>
     </div>
   </div>
@@ -1363,11 +1364,11 @@
         if (soundEnabled) SFX.slice(1.1);
       }
 
-      // --- Nedräkning till Julafton 2026 ---
+      // --- Nedräkning till Nyårsafton 2026 ---
       function updateChristmasCountdown() {
         const now = new Date();
-        const eveStart = new Date('2026-12-24T00:00:00+01:00');
-        const eveEnd = new Date('2026-12-24T23:59:59+01:00');
+        const eveStart = new Date('2026-12-31T00:00:00+01:00');
+        const eveEnd = new Date('2026-12-31T23:59:59+01:00');
         let text = '';
         if (now < eveStart) {
           const diff = eveStart - now;
@@ -1375,12 +1376,12 @@
           const hrs = Math.floor((diff % 86400000) / 3600000);
           const mins = Math.floor((diff % 3600000) / 60000);
           text = days > 0
-            ? `${days} ${days === 1 ? 'dag' : 'dagar'}, ${hrs} tim kvar till julafton`
-            : `${hrs} tim, ${mins} min kvar till julafton!`;
+            ? `${days} ${days === 1 ? 'dag' : 'dagar'}, ${hrs} tim kvar till nyårsafton`
+            : `${hrs} tim, ${mins} min kvar till nyårsafton!`;
         } else if (now <= eveEnd) {
-          text = 'God Jul! Sista tävlingsdagen!';
+          text = 'Gott Nytt År! Sista tävlingsdagen!';
         } else {
-          text = 'God Jul! Tävlingen är avgjord.';
+          text = 'Gott Nytt År! Tävlingen är avgjord.';
         }
         if (xmasCountdownMenu) xmasCountdownMenu.textContent = text;
         if (xmasCountdownBoard) xmasCountdownBoard.textContent = text;
@@ -2875,7 +2876,7 @@
 
       copyResultBtn.addEventListener('click', () => {
         const name = endNameInput.value.trim() || 'Jag';
-        const txt = `Mats Heta Sås - Jultävling!\n${name}: ${formatJars(state.jars)} (${state.score.toLocaleString('sv-SE')} poäng, ${formatShuShort(state.shu)}, bästa kombo ${state.bestCombo}x) i ${MODE_META[state.mode].label}!`;
+        const txt = `Mats Heta Sås - Nyårstävling!\n${name}: ${formatJars(state.jars)} (${state.score.toLocaleString('sv-SE')} poäng, ${formatShuShort(state.shu)}, bästa kombo ${state.bestCombo}x) i ${MODE_META[state.mode].label}!`;
         copyTextSafe(txt);
       });
 
